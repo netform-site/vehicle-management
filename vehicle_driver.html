@@ -1,0 +1,4591 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>직원용 차량관리 | 운행기록 & 정비일지</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --primary: #4a6fa5;
+  --primary-light: #e3ecf7;
+  --success: #5ba55b;
+  --success-light: #e8f5e8;
+  --warning: #d4a029;
+  --warning-light: #fef7e0;
+  --danger: #d05050;
+  --danger-light: #fdeaea;
+  --purple: #8b6baf;
+  --purple-light: #f0eaf7;
+  --mint: #4a9e95;
+  --mint-light: #e2f3f0;
+  --gray-50: #fafbfc;
+  --gray-100: #f4f5f7;
+  --gray-200: #e8eaed;
+  --gray-300: #d1d5db;
+  --gray-400: #9ca3af;
+  --gray-500: #6b7280;
+  --gray-600: #4b5563;
+  --gray-700: #374151;
+  --gray-800: #1f2937;
+  --white: #ffffff;
+  --shadow: 0 2px 8px rgba(0,0,0,0.06);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,0.1);
+  --radius: 14px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%);
+  color: var(--gray-700);
+  min-height: 100vh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ===== HEADER ===== */
+.header {
+  background: linear-gradient(135deg, #2c3e50 0%, #3a5575 100%);
+  color: white;
+  padding: 1rem 1.25rem;
+  text-align: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+}
+.header-title { font-size: 1.15rem; font-weight: 700; }
+.header-sub { font-size: 0.72rem; opacity: 0.7; margin-top: 0.1rem; }
+.header-user {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+}
+.header-user-name {
+  background: rgba(255,255,255,0.2);
+  padding: 0.2rem 0.7rem;
+  border-radius: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ===== CONTAINER ===== */
+.container {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0.75rem;
+}
+
+/* ===== TAB NAV ===== */
+.tab-nav {
+  display: flex;
+  background: white;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  margin-bottom: 0.75rem;
+}
+.tab-nav-btn {
+  flex: 1;
+  padding: 0.65rem 0.25rem;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--gray-500);
+  cursor: pointer;
+  transition: all 0.2s;
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+  position: relative;
+}
+.tab-nav-btn.active {
+  color: var(--primary);
+  font-weight: 700;
+  border-bottom-color: var(--primary);
+  background: var(--primary-light);
+}
+
+/* ===== CARDS ===== */
+.card {
+  background: white;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  margin-bottom: 0.75rem;
+}
+.card-header {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--gray-100);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-title { font-size: 0.9rem; font-weight: 700; color: var(--gray-800); }
+.card-body { padding: 1rem; }
+
+/* ===== BUTTONS ===== */
+.btn {
+  padding: 0.55rem 1rem;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--primary); color: white; }
+.btn-success { background: var(--success); color: white; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-outline { background: white; color: var(--gray-600); border: 1px solid var(--gray-300); }
+.btn-sm { padding: 0.3rem 0.6rem; font-size: 0.72rem; }
+.btn-full { width: 100%; justify-content: center; padding: 0.8rem; font-size: 0.9rem; }
+.btn-lg { padding: 0.85rem; font-size: 0.95rem; border-radius: 12px; }
+
+/* ===== FORM ===== */
+.form-group { margin-bottom: 0.85rem; }
+.form-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--gray-600);
+  margin-bottom: 0.3rem;
+}
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1.5px solid var(--gray-300);
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+  background: white;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--primary);
+}
+.form-textarea { resize: vertical; min-height: 80px; }
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+/* ===== QUICK BUTTONS ===== */
+.quick-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+.quick-btn {
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--gray-300);
+  border-radius: 20px;
+  background: white;
+  font-size: 0.72rem;
+  color: var(--gray-600);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.quick-btn:active { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+
+/* ===== VEHICLE GRID ===== */
+.vehicle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.65rem;
+}
+.vehicle-btn {
+  background: white;
+  border: 2px solid var(--gray-200);
+  border-radius: var(--radius);
+  padding: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.vehicle-btn:active { transform: scale(0.97); }
+.vehicle-btn.selected { border-color: var(--primary); background: var(--primary-light); }
+.vehicle-btn-no { font-size: 0.9rem; font-weight: 700; color: var(--gray-800); }
+.vehicle-btn-name { font-size: 0.72rem; color: var(--gray-500); margin-top: 0.15rem; }
+.vehicle-btn-driver { font-size: 0.65rem; color: var(--gray-400); margin-top: 0.1rem; }
+.vehicle-btn-status {
+  display: inline-block;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  margin-top: 0.3rem;
+}
+.vs-active { background: var(--success-light); color: var(--success); }
+.vs-repair { background: var(--warning-light); color: var(--warning); }
+.vs-idle { background: var(--gray-100); color: var(--gray-500); }
+
+/* ===== KM RESULT ===== */
+.km-result {
+  background: var(--primary-light);
+  color: var(--primary);
+  padding: 0.65rem;
+  border-radius: 10px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1rem;
+  margin-top: 0.5rem;
+}
+
+/* ===== STEP INDICATOR ===== */
+.steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.step {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--gray-200);
+  color: var(--gray-400);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: all 0.3s;
+}
+.step.active { background: var(--primary); color: white; transform: scale(1.1); }
+.step.done { background: var(--success); color: white; }
+.step-line { width: 28px; height: 2px; background: var(--gray-200); transition: background 0.3s; }
+.step-line.done { background: var(--success); }
+
+/* ===== DRIVING SUB PANEL ===== */
+.drive-panel { display: none; animation: fadeIn 0.3s ease; }
+.drive-panel.active { display: block; }
+
+/* ===== TODAY LOG / DIARY LIST ===== */
+.log-card {
+  background: white;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 0.85rem;
+  margin-bottom: 0.65rem;
+  border-left: 4px solid var(--primary);
+}
+.log-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+.log-card-vehicle { font-weight: 700; font-size: 0.85rem; color: var(--gray-800); }
+.log-card-time { font-size: 0.7rem; color: var(--gray-400); }
+.log-card-route {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--gray-600);
+  margin-bottom: 0.25rem;
+}
+.log-card-route-arrow { color: var(--primary); font-weight: 700; }
+.log-card-info {
+  display: flex;
+  gap: 0.75rem;
+  font-size: 0.72rem;
+  color: var(--gray-400);
+  margin-top: 0.3rem;
+}
+.log-card-actions {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--gray-100);
+}
+.log-action-btn {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--gray-300);
+  border-radius: 6px;
+  background: white;
+  font-size: 0.68rem;
+  color: var(--gray-500);
+  cursor: pointer;
+  font-family: inherit;
+}
+.log-action-btn.delete { color: var(--danger); border-color: var(--danger-light); }
+
+/* ===== DIARY ITEM ===== */
+.diary-item {
+  background: white;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.65rem;
+  border-left: 4px solid var(--purple);
+}
+.diary-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+.diary-date { font-size: 0.82rem; font-weight: 700; color: var(--gray-800); }
+.diary-badge {
+  display: inline-flex;
+  padding: 0.12rem 0.45rem;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+.diary-badge-done { background: var(--success-light); color: var(--success); }
+.diary-badge-progress { background: var(--warning-light); color: var(--warning); }
+.diary-badge-wait { background: var(--gray-100); color: var(--gray-500); }
+.diary-body { font-size: 0.8rem; color: var(--gray-600); }
+.diary-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.15rem 0;
+}
+.diary-label { color: var(--gray-400); }
+.diary-actions {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--gray-100);
+}
+
+/* ===== ROADMAP ===== */
+.roadmap-container {
+  background: white;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin-bottom: 0.75rem;
+  overflow: hidden;
+}
+.roadmap-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 1rem;
+  background: linear-gradient(135deg, #2c3e50 0%, #3a5575 100%);
+  color: white;
+  cursor: pointer;
+  border: none;
+  width: 100%;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.roadmap-toggle .arrow { transition: transform 0.3s; font-size: 0.8rem; }
+.roadmap-toggle.open .arrow { transform: rotate(180deg); }
+.roadmap-body { display: none; padding: 1rem; }
+.roadmap-body.open { display: block; }
+.flow-chart {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  margin-bottom: 1rem;
+  padding: 0.5rem;
+}
+.flow-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.45rem 0.35rem;
+  border-radius: 10px;
+  min-width: 56px;
+  text-align: center;
+}
+.flow-step-icon {
+  font-size: 1.1rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.flow-step-label {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--gray-700);
+  line-height: 1.2;
+}
+.flow-arrow { font-size: 0.85rem; color: var(--gray-400); font-weight: 700; }
+.tab-guide { display: flex; flex-direction: column; gap: 0.4rem; }
+.tab-guide-item {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.5rem;
+  background: var(--gray-50);
+  border-radius: 10px;
+  border-left: 3px solid var(--primary);
+}
+.tab-guide-icon { font-size: 1.1rem; flex-shrink: 0; }
+.tab-guide-name { font-size: 0.78rem; font-weight: 700; color: var(--gray-800); }
+.tab-guide-desc { font-size: 0.68rem; color: var(--gray-500); line-height: 1.4; }
+
+/* ===== CHEMICAL SECTION ===== */
+.chemical-section {
+  background: var(--gray-50);
+  border-radius: 12px;
+  padding: 0.85rem;
+  margin-bottom: 0.75rem;
+  border-left: 4px solid var(--primary);
+}
+.chemical-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-bottom: 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.chemical-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.4rem 0;
+  border-bottom: 1px dashed var(--gray-200);
+  font-size: 0.8rem;
+}
+.chemical-item:last-child { border-bottom: none; }
+.chemical-name { font-weight: 600; color: var(--gray-800); }
+.chemical-desc { color: var(--gray-500); text-align: right; flex: 1; margin-left: 0.5rem; }
+
+/* ===== SECTION TITLE ===== */
+.section-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--gray-600);
+  margin-bottom: 0.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.section-count {
+  background: var(--primary);
+  color: white;
+  padding: 0.12rem 0.45rem;
+  border-radius: 10px;
+  font-size: 0.68rem;
+}
+
+/* ===== MY RECORDS TAB TOGGLE ===== */
+.record-toggle {
+  display: flex;
+  background: var(--gray-100);
+  border-radius: 10px;
+  padding: 3px;
+  margin-bottom: 0.75rem;
+}
+.record-toggle-btn {
+  flex: 1;
+  padding: 0.5rem;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--gray-500);
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+.record-toggle-btn.active {
+  background: white;
+  color: var(--primary);
+  font-weight: 700;
+  box-shadow: var(--shadow);
+}
+
+/* ===== EMPTY STATE ===== */
+.empty-state {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--gray-400);
+}
+.empty-icon { font-size: 2.2rem; margin-bottom: 0.5rem; }
+.empty-text { font-size: 0.82rem; }
+
+/* ===== SUCCESS ANIMATION ===== */
+.success-panel { text-align: center; padding: 1.5rem; }
+.success-icon { font-size: 3.5rem; animation: popIn 0.5s ease; }
+@keyframes popIn { 0% { transform:scale(0); } 50% { transform:scale(1.2); } 100% { transform:scale(1); } }
+.success-msg { font-size: 1rem; font-weight: 700; color: var(--gray-800); margin: 0.75rem 0 0.35rem; }
+.success-detail { font-size: 0.82rem; color: var(--gray-500); line-height: 1.5; }
+
+/* ===== NAME OVERLAY ===== */
+.name-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.name-box {
+  background: white;
+  border-radius: 18px;
+  padding: 1.75rem 1.5rem;
+  max-width: 340px;
+  width: 100%;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+}
+.name-box-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.4rem; }
+.name-box-desc { font-size: 0.8rem; color: var(--gray-500); margin-bottom: 1rem; }
+
+/* ===== NAME SELECT BUTTONS ===== */
+.name-btn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 0.25rem 0;
+}
+.name-btn {
+  padding: 0.85rem 1rem;
+  border: 2px solid var(--gray-200);
+  border-radius: 12px;
+  background: white;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--gray-700);
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+.name-btn:hover { border-color: var(--primary); background: var(--primary-light); }
+.name-btn:active { background: var(--primary); color: white; border-color: var(--primary); transform: scale(0.97); }
+
+
+/* ===== TOAST ===== */
+.toast-container { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 9999; }
+.toast {
+  padding: 0.6rem 1.1rem;
+  border-radius: 10px;
+  margin-bottom: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  animation: slideDown 0.3s ease;
+  white-space: nowrap;
+}
+.toast-success { background: var(--success); color: white; }
+.toast-error { background: var(--danger); color: white; }
+@keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* ===== LOADING ===== */
+.loading { text-align: center; padding: 2.5rem; color: var(--gray-400); }
+.loading-spinner {
+  width: 34px; height: 34px;
+  border: 3px solid var(--gray-200);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 0.6rem;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+/* ===== MY STATS ===== */
+.my-stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  margin-bottom: 0.75rem;
+}
+.my-stat-card {
+  background: white;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 0.75rem;
+  text-align: center;
+  border-top: 3px solid var(--primary);
+}
+.my-stat-card.fuel { border-top-color: var(--success); }
+.my-stat-card.cost { border-top-color: var(--warning); }
+.my-stat-card.count { border-top-color: var(--purple); }
+.my-stat-icon { font-size: 1.3rem; margin-bottom: 0.15rem; }
+.my-stat-value {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--gray-800);
+  line-height: 1.2;
+}
+.my-stat-label {
+  font-size: 0.68rem;
+  color: var(--gray-400);
+  margin-top: 0.15rem;
+}
+
+/* ===== OIL STATUS CARD ===== */
+.oil-status-card {
+  background: white;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.65rem;
+  border-left: 4px solid var(--warning);
+}
+.oil-status-card.good { border-left-color: var(--success); }
+.oil-status-card.warn { border-left-color: #ff9800; }
+.oil-status-card.danger { border-left-color: var(--danger); }
+.oil-status-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+.oil-status-vehicle { font-weight: 700; font-size: 0.85rem; color: var(--gray-800); }
+.oil-status-badge {
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 0.12rem 0.4rem;
+  border-radius: 6px;
+}
+.oil-badge-good { background: var(--success-light); color: var(--success); }
+.oil-badge-warn { background: #fff3e0; color: #e65100; }
+.oil-badge-danger { background: var(--danger-light); color: var(--danger); }
+.oil-status-bar {
+  height: 8px;
+  background: var(--gray-100);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 0.4rem 0;
+}
+.oil-status-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.6s ease;
+}
+.oil-bar-good { background: var(--success); }
+.oil-bar-warn { background: #ff9800; }
+.oil-bar-danger { background: var(--danger); }
+.oil-status-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--gray-400);
+}
+
+/* ===== GENERAL TABLE STYLE ===== */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+table th {
+  background: var(--gray-50);
+  padding: 0.5rem 0.4rem;
+  font-weight: 600;
+  color: var(--gray-600);
+  text-align: center;
+  border-bottom: 2px solid var(--gray-200);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+table td {
+  padding: 0.45rem 0.4rem;
+  text-align: center;
+  border-bottom: 1px solid var(--gray-100);
+  color: var(--gray-700);
+  font-size: 0.75rem;
+}
+table tr:hover { background: var(--gray-50); }
+
+/* ===== MONTHLY TREND TABLE ===== */
+.trend-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+.trend-table th {
+  background: var(--gray-50);
+  padding: 0.55rem 0.5rem;
+  font-weight: 600;
+  color: var(--gray-600);
+  text-align: center;
+  border-bottom: 2px solid var(--gray-200);
+  font-size: 0.72rem;
+}
+.trend-table td {
+  padding: 0.55rem 0.5rem;
+  text-align: center;
+  border-bottom: 1px solid var(--gray-100);
+  color: var(--gray-700);
+}
+.trend-table tr:last-child td { border-bottom: none; }
+.trend-table tr.current-month {
+  background: var(--primary-light);
+  font-weight: 600;
+}
+.trend-table .trend-month { font-weight: 600; color: var(--gray-800); }
+.trend-table .trend-zero { color: var(--gray-300); }
+
+/* ===== ALWAYS-VISIBLE ALERT DASHBOARD ===== */
+.alert-dashboard {
+  background: #fff;
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius);
+  margin-bottom: 0.85rem;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.alert-dashboard-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+  background: linear-gradient(135deg, #37474f 0%, #455a64 100%);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.alert-dashboard-header .badge-count {
+  margin-left: auto;
+  background: rgba(255,255,255,0.2);
+  padding: 0.15rem 0.55rem;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.alert-dashboard-header .badge-count.has-alert {
+  background: #f44336;
+  animation: pulse-badge 2s infinite;
+}
+@keyframes pulse-badge {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+.alert-dashboard-body {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+}
+.alert-dash-item {
+  padding: 0.75rem 0.7rem;
+  text-align: center;
+  border-right: 1px solid var(--gray-100);
+  position: relative;
+}
+.alert-dash-item:last-child { border-right: none; }
+.alert-dash-icon { font-size: 1.3rem; margin-bottom: 0.25rem; }
+.alert-dash-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--gray-500);
+  margin-bottom: 0.35rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.alert-dash-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.alert-dash-status.status-ok { background: #e8f5e9; color: #2e7d32; }
+.alert-dash-status.status-warn { background: #fff3e0; color: #e65100; }
+.alert-dash-status.status-danger { background: #fdeaea; color: #c62828; }
+.alert-dash-status.status-none { background: var(--gray-50); color: var(--gray-400); }
+.alert-dash-detail {
+  font-size: 0.65rem;
+  color: var(--gray-400);
+  margin-top: 0.3rem;
+  line-height: 1.4;
+}
+.alert-dash-vehicles {
+  margin-top: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  align-items: center;
+}
+.alert-dash-vrow {
+  font-size: 0.65rem;
+  color: var(--gray-500);
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.alert-dash-vrow .v-dday {
+  font-weight: 700;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.6rem;
+}
+.alert-dash-vrow .v-dday.safe { background: #e8f5e9; color: #2e7d32; }
+.alert-dash-vrow .v-dday.warn { background: #fff3e0; color: #e65100; }
+.alert-dash-vrow .v-dday.danger { background: #fdeaea; color: #c62828; }
+
+@media (max-width: 480px) {
+  .alert-dashboard-body { grid-template-columns: 1fr; }
+  .alert-dash-item { border-right: none; border-bottom: 1px solid var(--gray-100); }
+  .alert-dash-item:last-child { border-bottom: none; }
+}
+
+/* ===== OIL ALERT BANNER ===== */
+.oil-alert-banner {
+  background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+  border: 2px solid #ff9800;
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.75rem;
+  animation: alertPulse 2s ease-in-out;
+  position: relative;
+  overflow: hidden;
+}
+.oil-alert-banner::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #ff9800, #f44336);
+}
+.oil-alert-banner.critical {
+  background: linear-gradient(135deg, #fdeaea 0%, #ffcdd2 100%);
+  border-color: #f44336;
+}
+.oil-alert-banner.critical::before {
+  background: linear-gradient(90deg, #f44336, #d32f2f);
+}
+.oil-alert-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #e65100;
+  margin-bottom: 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.oil-alert-banner.critical .oil-alert-title { color: #c62828; }
+.oil-alert-body {
+  font-size: 0.75rem;
+  color: var(--gray-600);
+  line-height: 1.5;
+}
+.oil-alert-km {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: rgba(255,255,255,0.7);
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.78rem;
+  margin-top: 0.35rem;
+}
+.oil-alert-progress {
+  height: 6px;
+  background: rgba(255,255,255,0.5);
+  border-radius: 3px;
+  margin-top: 0.45rem;
+  overflow: hidden;
+}
+.oil-alert-progress-bar {
+  height: 100%;
+  border-radius: 3px;
+  background: #ff9800;
+  transition: width 0.5s ease;
+}
+.oil-alert-banner.critical .oil-alert-progress-bar { background: #f44336; }
+@keyframes alertPulse {
+  0% { transform: scale(0.98); opacity: 0; }
+  50% { transform: scale(1.01); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ===== D-DAY BADGE ===== */
+.dday-badge { display:inline-flex; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.7rem; font-weight:700; }
+.dday-danger { background:#fdeaea; color:#c62828; }
+.dday-warning { background:#fff3e0; color:#e65100; }
+.dday-safe { background:#e8f5e9; color:#2e7d32; }
+.dday-expired { background:#c62828; color:white; }
+
+/* ===== ALERT BADGE (탭 위 빨간 배지) ===== */
+.alert-badge-dot {
+  position:absolute; top:2px; right:2px;
+  min-width:16px; height:16px; padding:0 4px;
+  background:var(--danger); color:white; border-radius:8px;
+  font-size:0.6rem; font-weight:700;
+  display:flex; align-items:center; justify-content:center;
+  line-height:1; animation:badgePulse 2s ease-in-out infinite;
+}
+@keyframes badgePulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+
+/* ===== FLOATING ALERT BUTTON ===== */
+.alert-floating-btn {
+  position:fixed; bottom:20px; right:16px;
+  width:50px; height:50px; border-radius:50%;
+  background:var(--danger); color:white; border:none;
+  box-shadow:0 4px 12px rgba(208,80,80,0.4);
+  font-size:1.3rem; cursor:pointer; z-index:500;
+  display:none; align-items:center; justify-content:center;
+  animation:floatBounce 2s ease-in-out infinite;
+}
+.alert-floating-btn .alert-float-count {
+  position:absolute; top:-4px; right:-4px;
+  min-width:18px; height:18px; padding:0 5px;
+  background:#ff5722; border:2px solid white; border-radius:9px;
+  font-size:0.65rem; font-weight:700;
+  display:flex; align-items:center; justify-content:center;
+}
+@keyframes floatBounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+
+/* ===== ALERT POPUP MODAL ===== */
+.alert-popup-overlay {
+  position:fixed; top:0; left:0; right:0; bottom:0;
+  background:rgba(0,0,0,0.5); z-index:3000;
+  display:flex; align-items:center; justify-content:center; padding:1rem;
+}
+.alert-popup-box {
+  background:white; border-radius:18px;
+  max-width:380px; width:100%; max-height:80vh; overflow-y:auto;
+  box-shadow:var(--shadow-lg); animation:slideDown 0.3s ease;
+}
+.alert-popup-header {
+  padding:1rem 1.25rem 0.75rem;
+  border-bottom:1px solid var(--gray-100);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.alert-popup-title { font-size:1rem; font-weight:700; color:var(--gray-800); }
+.alert-popup-close { background:none; border:none; font-size:1.3rem; color:var(--gray-400); cursor:pointer; padding:0.25rem; }
+.alert-popup-body { padding:0.75rem 1.25rem 1.25rem; }
+.alert-popup-item {
+  padding:0.7rem 0.85rem; border-radius:10px;
+  margin-bottom:0.5rem; font-size:0.78rem; line-height:1.5;
+  border-left:4px solid;
+}
+.alert-popup-item.alert-critical { background:#fdeaea; border-left-color:#c62828; }
+.alert-popup-item.alert-warn { background:#fff3e0; border-left-color:#ff9800; }
+.alert-popup-item .alert-item-title { font-weight:700; font-size:0.82rem; margin-bottom:0.2rem; }
+.alert-popup-item .alert-item-detail { font-size:0.72rem; color:var(--gray-500); }
+
+/* ===== DRIVING LOG LIST ===== */
+.log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.log-list-item {
+  display: flex;
+  align-items: center;
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--gray-100);
+  font-size: 0.8rem;
+  gap: 0.5rem;
+  position: relative;
+}
+.log-list-item:last-child { border-bottom: none; }
+.log-list-time {
+  font-size: 0.68rem;
+  color: var(--gray-400);
+  min-width: 3.5rem;
+  flex-shrink: 0;
+}
+.log-list-route {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.log-list-route-main {
+  font-weight: 600;
+  color: var(--gray-800);
+  font-size: 0.82rem;
+}
+.log-list-route-sub {
+  font-size: 0.7rem;
+  color: var(--gray-400);
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.log-list-km {
+  font-weight: 700;
+  color: var(--primary);
+  font-size: 0.78rem;
+  text-align: right;
+  min-width: 3.5rem;
+  flex-shrink: 0;
+}
+.log-list-delete {
+  position: absolute;
+  right: 0.3rem;
+  top: 0.3rem;
+  width: 20px;
+  height: 20px;
+  border: none;
+  background: none;
+  color: var(--gray-300);
+  font-size: 0.7rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+.log-list-delete:active { background: var(--danger-light); color: var(--danger); }
+
+/* ===== MY VEHICLE BANNER ===== */
+.my-vehicle-banner {
+  background: white;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  border-left: 4px solid var(--primary);
+}
+.my-vehicle-icon {
+  font-size: 1.5rem;
+}
+.my-vehicle-info {
+  flex: 1;
+}
+.my-vehicle-no {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--gray-800);
+}
+.my-vehicle-name {
+  font-size: 0.72rem;
+  color: var(--gray-500);
+}
+.my-vehicle-status {
+  display: inline-block;
+  padding: 0.12rem 0.45rem;
+  border-radius: 6px;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 400px) {
+  .form-row { grid-template-columns: 1fr; }
+  .chemical-item { flex-direction: column; gap: 0.1rem; }
+  .chemical-desc { text-align: left; margin-left: 0; }
+  .tab-nav-btn { font-size: 0.68rem; padding: 0.6rem 0.15rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-title">🚗 직원용 차량관리</div>
+  <div class="header-sub">운행기록 입력 & 정비일지 작성</div>
+  <div class="header-user">
+    <span>👤</span>
+    <span class="header-user-name" id="currentUser" onclick="changeUser()" title="클릭하여 다른 사용자로 전환">로그인 필요</span>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- FLOATING ALERT BUTTON -->
+<button class="alert-floating-btn" id="alertFloatingBtn" onclick="showAlertPopup()">
+  🔔
+  <span class="alert-float-count" id="alertFloatCount">0</span>
+</button>
+
+<!-- ALERT POPUP MODAL -->
+<div class="alert-popup-overlay" id="alertPopupOverlay" style="display:none;" onclick="if(event.target===this)closeAlertPopup()">
+  <div class="alert-popup-box">
+    <div class="alert-popup-header">
+      <div class="alert-popup-title">🔔 차량 알림</div>
+      <button class="alert-popup-close" onclick="closeAlertPopup()">&times;</button>
+    </div>
+    <div class="alert-popup-body" id="alertPopupBody"></div>
+  </div>
+</div>
+
+<!-- CONTAINER -->
+<div class="container">
+
+  <!-- LOADING -->
+  <div id="loadingPanel" class="loading">
+    <div class="loading-spinner"></div>
+    <div>데이터를 불러오는 중...</div>
+  </div>
+
+  <!-- MAIN CONTENT (hidden during loading) -->
+  <div id="mainContent" style="display:none;">
+
+    <!-- ROADMAP -->
+    <div class="roadmap-container" id="roadmapContainer">
+      <button class="roadmap-toggle" id="roadmapToggle" onclick="toggleRoadmap()">
+        <span>🗺️ 차량관리 로드맵 (업무 흐름 & 탭 안내)</span>
+        <span class="arrow">▼</span>
+      </button>
+      <div class="roadmap-body" id="roadmapBody">
+        <div style="margin-bottom:0.75rem;">
+          <div style="font-size:0.78rem;font-weight:700;color:var(--gray-700);margin-bottom:0.5rem;">📋 차량관리 업무 흐름</div>
+          <div class="flow-chart">
+            <div class="flow-step" style="background:#e3ecf7;">
+              <div class="flow-step-icon" style="background:#4a6fa5;color:white;">🚗</div>
+              <div class="flow-step-label">차량배정</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" style="background:#e8f5e9;">
+              <div class="flow-step-icon" style="background:#43a047;color:white;">📝</div>
+              <div class="flow-step-label">운행기록<br><span style="font-size:0.5rem;color:var(--gray-400);">월별</span></div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" style="background:#fef7e0;">
+              <div class="flow-step-icon" style="background:#f9a825;color:white;">⛽</div>
+              <div class="flow-step-label">주유/통행<br><span style="font-size:0.5rem;color:var(--gray-400);">비용기록</span></div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" style="background:#f0eaf7;">
+              <div class="flow-step-icon" style="background:#7b1fa2;color:white;">✅</div>
+              <div class="flow-step-label">월간점검<br><span style="font-size:0.5rem;color:var(--gray-400);">매월</span></div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" style="background:#fdeaea;">
+              <div class="flow-step-icon" style="background:#c62828;color:white;">⚠️</div>
+              <div class="flow-step-label">이상발견</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" style="background:#fff3e0;">
+              <div class="flow-step-icon" style="background:#e65100;color:white;">🔧</div>
+              <div class="flow-step-label">정비요청</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" style="background:#e8f5e9;">
+              <div class="flow-step-icon" style="background:#2e7d32;color:white;">👍</div>
+              <div class="flow-step-label">승인</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" style="background:#e3ecf7;">
+              <div class="flow-step-icon" style="background:#1565c0;color:white;">🏁</div>
+              <div class="flow-step-label">정비완료</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:0.78rem;font-weight:700;color:var(--gray-700);margin-bottom:0.5rem;">📖 탭 사용 가이드</div>
+          <div class="tab-guide">
+            <div class="tab-guide-item" style="border-left-color:#4a6fa5;cursor:pointer;" onclick="switchTab('learn')">
+              <div class="tab-guide-icon">📚</div>
+              <div>
+                <div class="tab-guide-name">소모품학습</div>
+                <div class="tab-guide-desc">차량 관리 기본수칙, 점검/교체 주기, 소모품 종류를 학습합니다. 처음 사용 시 반드시 읽어주세요!</div>
+              </div>
+            </div>
+            <div class="tab-guide-item" style="border-left-color:#43a047;cursor:pointer;" onclick="switchTab('drive')">
+              <div class="tab-guide-icon">🚗</div>
+              <div>
+                <div class="tab-guide-name">운행기록</div>
+                <div class="tab-guide-desc">매일 출퇴근/업무 운행 시 출발km, 도착km, 주유비를 입력합니다. 알림 현황과 월간 점검 체크리스트도 여기에!</div>
+              </div>
+            </div>
+            <div class="tab-guide-item" style="border-left-color:#7b1fa2;cursor:pointer;" onclick="switchTab('diary')">
+              <div class="tab-guide-icon">✍️</div>
+              <div>
+                <div class="tab-guide-name">정비일지</div>
+                <div class="tab-guide-desc">정비/교체 내역을 기록합니다. 정비구분 선택 후 km 사진과 영수증을 첨부하세요.</div>
+              </div>
+            </div>
+            <div class="tab-guide-item" style="border-left-color:#f9a825;cursor:pointer;" onclick="switchTab('records')">
+              <div class="tab-guide-icon">📋</div>
+              <div>
+                <div class="tab-guide-name">내 기록</div>
+                <div class="tab-guide-desc">내가 작성한 운행기록과 정비일지를 한눈에 확인합니다.</div>
+              </div>
+            </div>
+            <div class="tab-guide-item" style="border-left-color:#00897b;cursor:pointer;" onclick="switchTab('equipment')">
+              <div class="tab-guide-icon">📷</div>
+              <div>
+                <div class="tab-guide-name">장비등록</div>
+                <div class="tab-guide-desc">차량에 장착된 장비/용품을 사진과 함께 등록합니다.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:center;margin-top:0.5rem;">
+          <button onclick="toggleRoadmap()" style="border:none;background:none;font-size:0.68rem;color:var(--gray-400);cursor:pointer;font-family:inherit;">▲ 접기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB NAV -->
+    <div class="tab-nav">
+      <button class="tab-nav-btn active" onclick="switchTab('learn')">📚 소모품학습</button>
+      <button class="tab-nav-btn" onclick="switchTab('drive')">🚗 운행기록</button>
+      <button class="tab-nav-btn" onclick="switchTab('diary')">✍️ 정비일지</button>
+      <button class="tab-nav-btn" onclick="switchTab('records')">📋 내 기록</button>
+      <button class="tab-nav-btn" onclick="switchTab('equipment')">📷 장비등록</button>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- TAB 1: 소모품 학습 -->
+    <!-- ================================================================ -->
+    <div class="tab-panel" id="tab-learn">
+
+      <!-- 학습 서브탭 -->
+      <div class="record-toggle" style="margin-bottom:0.6rem;">
+        <button class="record-toggle-btn active" onclick="switchLearnSub('principle')">📋 기본수칙</button>
+        <button class="record-toggle-btn" onclick="switchLearnSub('cycle')">🔄 점검/교체주기</button>
+        <button class="record-toggle-btn" onclick="switchLearnSub('chemical')">🧴 소모품 종류</button>
+      </div>
+
+      <!-- ===== 서브1: 운영원칙 ===== -->
+      <div class="learn-sub" id="learn-principle">
+
+        <!-- 기본 운행 가이드 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🚗 기본 운행 가이드</div>
+            <span style="font-size:0.68rem;padding:0.15rem 0.45rem;border-radius:6px;background:var(--primary-light);color:var(--primary);font-weight:600;">필독</span>
+          </div>
+          <div class="card-body">
+            <div style="background:#e8f5e8;padding:0.65rem 0.85rem;border-radius:10px;margin-bottom:0.75rem;font-size:0.78rem;color:#2e7d32;line-height:1.5;">
+              차량을 오래 안전하게 사용하기 위한 <b>기본 운행 습관</b>입니다. 매일 실천해주세요!
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.4rem;">
+              <div style="display:flex;gap:0.5rem;align-items:center;padding:0.55rem 0.7rem;background:var(--gray-50);border-radius:8px;border-left:3px solid var(--primary);">
+                <span style="font-size:1.1rem;flex-shrink:0;">🔑</span>
+                <div>
+                  <div style="font-size:0.8rem;font-weight:700;color:var(--gray-800);">시동 후 10초 대기 후 출발</div>
+                  <div style="font-size:0.72rem;color:var(--gray-500);">바로 출발하지 말고 계기판 점등 확인 후 천천히 출발하세요</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:0.5rem;align-items:center;padding:0.55rem 0.7rem;background:var(--gray-50);border-radius:8px;border-left:3px solid var(--success);">
+                <span style="font-size:1.1rem;flex-shrink:0;">🐢</span>
+                <div>
+                  <div style="font-size:0.8rem;font-weight:700;color:var(--gray-800);">급가속 / 급제동 자제</div>
+                  <div style="font-size:0.72rem;color:var(--gray-500);">부드러운 운전이 연비 절약 + 부품 수명 연장의 핵심!</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:0.5rem;align-items:center;padding:0.55rem 0.7rem;background:var(--gray-50);border-radius:8px;border-left:3px solid var(--warning);">
+                <span style="font-size:1.1rem;flex-shrink:0;">⏰</span>
+                <div>
+                  <div style="font-size:0.8rem;font-weight:700;color:var(--gray-800);">공회전 최소화 (3분 이내)</div>
+                  <div style="font-size:0.72rem;color:var(--gray-500);">불필요한 공회전은 연료 낭비 + 엔진 손상 원인</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:0.5rem;align-items:center;padding:0.55rem 0.7rem;background:var(--gray-50);border-radius:8px;border-left:3px solid var(--purple);">
+                <span style="font-size:1.1rem;flex-shrink:0;">🅿️</span>
+                <div>
+                  <div style="font-size:0.8rem;font-weight:700;color:var(--gray-800);">주차 시 사이드브레이크 필수</div>
+                  <div style="font-size:0.72rem;color:var(--gray-500);">특히 경사면! P단 + 사이드브레이크 습관화</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:0.5rem;align-items:center;padding:0.55rem 0.7rem;background:var(--gray-50);border-radius:8px;border-left:3px solid var(--mint);">
+                <span style="font-size:1.1rem;flex-shrink:0;">👁</span>
+                <div>
+                  <div style="font-size:0.8rem;font-weight:700;color:var(--gray-800);">출발 전 차량 외관 한 바퀴 확인</div>
+                  <div style="font-size:0.72rem;color:var(--gray-500);">타이어 상태, 긁힘, 바닥 누유 여부를 눈으로 확인하세요</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📋 법인차량 관리 원칙</div>
+          </div>
+          <div class="card-body">
+            <div style="background:var(--warning-light);padding:0.65rem 0.85rem;border-radius:10px;margin-bottom:0.75rem;font-size:0.78rem;color:#92700c;line-height:1.5;">
+              <b>핵심:</b> 고장 나서 수리하는 게 아니라, <b>미리 점검·교체</b>하여 고장을 예방하는 것이 목표입니다.
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+              <div style="background:var(--gray-50);padding:0.7rem;border-radius:10px;border-left:4px solid var(--primary);">
+                <div style="font-size:0.82rem;font-weight:700;color:var(--gray-800);margin-bottom:0.2rem;">1. 예방정비가 목표</div>
+                <div style="font-size:0.75rem;color:var(--gray-500);">주기에 맞춰 미리 교체하면 큰 고장을 막을 수 있습니다.<br>고장 후 수리비 > 예방 교체비</div>
+              </div>
+              <div style="background:var(--gray-50);padding:0.7rem;border-radius:10px;border-left:4px solid var(--success);">
+                <div style="font-size:0.82rem;font-weight:700;color:var(--gray-800);margin-bottom:0.2rem;">2. 증빙 남기기</div>
+                <div style="font-size:0.75rem;color:var(--gray-500);">교체/점검 시 <b>계기판 km 사진 + 영수증</b>을 꼭 남겨주세요.<br>정비일지에 기록하면 관리자가 바로 확인할 수 있습니다.</div>
+              </div>
+              <div style="background:var(--gray-50);padding:0.7rem;border-radius:10px;border-left:4px solid var(--purple);">
+                <div style="font-size:0.82rem;font-weight:700;color:var(--gray-800);margin-bottom:0.2rem;">3. km 기반 관리</div>
+                <div style="font-size:0.75rem;color:var(--gray-500);">주행거리(km)를 꼭 기록해주세요.<br>다음 교체 시기를 자동으로 알 수 있습니다.</div>
+              </div>
+            </div>
+
+            <div style="margin-top:0.75rem;background:#f0f7ff;padding:0.65rem 0.85rem;border-radius:10px;border:1px solid #d0e3f7;">
+              <div style="font-size:0.78rem;font-weight:700;color:var(--primary);margin-bottom:0.25rem;">💼 차량 구분별 책임</div>
+              <div style="font-size:0.75rem;color:var(--gray-600);line-height:1.6;">
+                <b>개인전용 차량:</b> 운행자가 1차 관리 책임 (직접 점검·기록)<br>
+                <b>공용 차량:</b> 월 1회 관리자 점검 + 운행자 이상 발견 시 즉시 보고
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 이상 발견 시 행동요령 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🚨 이런 상황이면 즉시 보고하세요!</div>
+          </div>
+          <div class="card-body" style="padding:0.75rem;">
+            <div style="display:flex;flex-direction:column;gap:0.4rem;">
+              <div style="display:flex;gap:0.5rem;align-items:center;padding:0.5rem;background:var(--danger-light);border-radius:8px;">
+                <span style="font-size:1.2rem;">🔴</span>
+                <div><div style="font-size:0.78rem;font-weight:700;color:var(--danger);">경고등 점등</div><div style="font-size:0.7rem;color:var(--gray-500);">엔진, 오일, 배터리, 브레이크 등</div></div>
+              </div>
+              <div style="display:flex;gap:0.5rem;align-items:center;padding:0.5rem;background:var(--warning-light);border-radius:8px;">
+                <span style="font-size:1.2rem;">💧</span>
+                <div><div style="font-size:0.78rem;font-weight:700;color:#92700c;">바닥에 액체가 고임</div><div style="font-size:0.7rem;color:var(--gray-500);">오일 누유, 냉각수 누수 의심</div></div>
+              </div>
+              <div style="display:flex;gap:0.5rem;align-items:center;padding:0.5rem;background:var(--purple-light);border-radius:8px;">
+                <span style="font-size:1.2rem;">🔊</span>
+                <div><div style="font-size:0.78rem;font-weight:700;color:var(--purple);">이상한 소리·진동</div><div style="font-size:0.7rem;color:var(--gray-500);">쇠 긁는 소리, 심한 진동, 이상 냄새</div></div>
+              </div>
+              <div style="display:flex;gap:0.5rem;align-items:center;padding:0.5rem;background:var(--mint-light);border-radius:8px;">
+                <span style="font-size:1.2rem;">🛞</span>
+                <div><div style="font-size:0.78rem;font-weight:700;color:var(--mint);">타이어 이상</div><div style="font-size:0.7rem;color:var(--gray-500);">공기압 부족 느낌, 한쪽 쏠림, 펑크</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 서브2: 주기별 관리 ===== -->
+      <div class="learn-sub" id="learn-cycle" style="display:none;">
+
+        <!-- 매월 점검 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🟢 매월 점검 (또는 1,000km마다)</div>
+            <span style="font-size:0.68rem;padding:0.15rem 0.45rem;border-radius:6px;background:var(--success-light);color:var(--success);font-weight:600;">누구나 가능</span>
+          </div>
+          <div class="card-body" style="padding:0.75rem;">
+            <div style="font-size:0.75rem;color:var(--gray-500);margin-bottom:0.5rem;">운행자가 직접 눈으로 확인할 수 있는 항목입니다.</div>
+            <div style="display:flex;flex-direction:column;gap:0.35rem;">
+              <div class="chemical-section" style="border-left-color:var(--success);padding:0.6rem;margin-bottom:0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div><b style="font-size:0.82rem;">🛞 타이어 공기압</b></div>
+                  <span style="font-size:0.68rem;color:var(--gray-400);">운전석 문 안쪽 표기값 확인</span>
+                </div>
+                <div style="font-size:0.72rem;color:var(--gray-500);margin-top:0.2rem;">부족하면 → 연비저하, 편마모 | 과다하면 → 승차감 나빠짐</div>
+                <!-- 타이어 규격 읽는 법 -->
+                <div style="margin-top:0.5rem;background:#f0f7ff;padding:0.5rem 0.65rem;border-radius:8px;border:1px solid #d0e3f7;">
+                  <div style="font-size:0.72rem;font-weight:700;color:var(--primary);margin-bottom:0.25rem;">📖 타이어 규격 읽는 법</div>
+                  <div style="font-size:0.7rem;color:var(--gray-600);line-height:1.5;">
+                    예시: <b>205/55R16 91V</b><br>
+                    <span style="color:var(--primary);">205</span> = 타이어 폭(mm) / <span style="color:var(--primary);">55</span> = 편평비(%) / <span style="color:var(--primary);">R</span> = 래디얼 / <span style="color:var(--primary);">16</span> = 휠 직경(인치)<br>
+                    <span style="color:var(--primary);">91</span> = 하중지수 / <span style="color:var(--primary);">V</span> = 속도등급<br>
+                    <b>확인 위치:</b> 타이어 옆면에 적혀 있습니다
+                  </div>
+                  <div id="guideImgTireSpecArea" style="margin-top:0.4rem;background:var(--gray-100);border-radius:6px;padding:0.4rem;text-align:center;color:var(--gray-400);font-size:0.68rem;border:1px dashed var(--gray-300);">
+                    📷 타이어 규격 사진 (관리자 등록 예정)
+                  </div>
+                </div>
+              </div>
+              <div class="chemical-section" style="border-left-color:var(--success);padding:0.6rem;margin-bottom:0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div><b style="font-size:0.82rem;">🛞 타이어 마모 확인</b></div>
+                  <span style="font-size:0.68rem;color:var(--danger);font-weight:600;">1.6mm 이하 = 교체</span>
+                </div>
+                <div style="font-size:0.72rem;color:var(--gray-500);margin-top:0.2rem;">
+                  타이어 홈에 100원짜리 동전을 넣어 확인하세요<br>
+                  - 이순신 감투가 보이면 → <b style="color:var(--danger);">교체 시기</b><br>
+                  - 감투가 안 보이면 → 정상
+                </div>
+                <div id="guideImgTireWearArea" style="margin-top:0.4rem;background:var(--gray-100);border-radius:6px;padding:0.4rem;text-align:center;color:var(--gray-400);font-size:0.68rem;border:1px dashed var(--gray-300);">
+                  📷 타이어 마모 확인 사진 (관리자 등록 예정)
+                </div>
+              </div>
+              <div class="chemical-section" style="border-left-color:var(--success);padding:0.6rem;margin-bottom:0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div><b style="font-size:0.82rem;">💦 워셔액</b></div>
+                  <span style="font-size:0.68rem;color:var(--gray-400);">부족 시 보충</span>
+                </div>
+                <div style="font-size:0.72rem;color:var(--gray-500);margin-top:0.2rem;">보닛 열어서 파란 뚜껑 → 워셔액 보충 (직접 가능)</div>
+              </div>
+              <div class="chemical-section" style="border-left-color:var(--success);padding:0.6rem;margin-bottom:0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div><b style="font-size:0.82rem;">👀 1. 외관 확인</b></div>
+                  <span style="font-size:0.68rem;color:var(--gray-400);">이상 시 보고</span>
+                </div>
+                <div style="font-size:0.72rem;color:var(--gray-500);margin-top:0.2rem;">
+                  차량 주위를 한 바퀴 돌며 확인하세요:<br>
+                  - 차체 긁힘, 찌그러짐, 파손 여부<br>
+                  - 사이드미러, 와이퍼 상태<br>
+                  - 계기판 경고등 점등 여부
+                </div>
+              </div>
+              <div class="chemical-section" style="border-left-color:var(--success);padding:0.6rem;margin-bottom:0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div><b style="font-size:0.82rem;">💧 2. 누유 확인하기</b></div>
+                  <span style="font-size:0.68rem;color:var(--danger);font-weight:600;">발견 시 즉시 보고</span>
+                </div>
+                <div style="font-size:0.72rem;color:var(--gray-500);margin-top:0.2rem;">
+                  주차 후 차량 아래 바닥을 확인하세요:<br>
+                  - <b>검은색/갈색</b> 자국 → 엔진오일 누유 의심<br>
+                  - <b>녹색/분홍색</b> 자국 → 냉각수(부동액) 누수 의심<br>
+                  - <b>투명한 액체</b> → 에어컨 응축수(정상)
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5,000~10,000km -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🟡 5,000~10,000km마다</div>
+            <span style="font-size:0.68rem;padding:0.15rem 0.45rem;border-radius:6px;background:var(--warning-light);color:var(--warning);font-weight:600;">가장 중요</span>
+          </div>
+          <div class="card-body" style="padding:0.75rem;">
+            <div style="font-size:0.75rem;color:var(--gray-500);margin-bottom:0.5rem;">가장 자주 하는 교체 항목. <b>이것만 잘 해도 고장이 절반으로 줄어듭니다.</b></div>
+            <div style="display:flex;flex-direction:column;gap:0.35rem;">
+              <div class="chemical-section" style="border-left-color:var(--warning);padding:0.6rem;margin-bottom:0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div><b style="font-size:0.82rem;">🛢 엔진오일 + 오일필터</b></div>
+                  <span style="font-size:0.68rem;padding:0.1rem 0.35rem;border-radius:4px;background:var(--danger-light);color:var(--danger);font-weight:600;">7,000~8,000km 권장</span>
+                </div>
+                <div style="font-size:0.72rem;color:var(--gray-500);margin-top:0.2rem;">
+                  <b>왜?</b> 엔진의 혈액 같은 역할. 안 갈면 엔진 마모 → 큰 수리비<br>
+                  <b>팁:</b> 오일 교체 시 필터도 반드시 같이 교체!
+                </div>
+              </div>
+              <div class="chemical-section" style="border-left-color:var(--warning);padding:0.6rem;margin-bottom:0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div><b style="font-size:0.82rem;">🌬 에어필터</b></div>
+                  <span style="font-size:0.68rem;color:var(--gray-400);">약 10,000km</span>
+                </div>
+                <div style="font-size:0.72rem;color:var(--gray-500);margin-top:0.2rem;">엔진에 깨끗한 공기를 공급하는 필터. 막히면 연비가 떨어짐</div>
+              </div>
+              <div class="chemical-section" style="border-left-color:var(--warning);padding:0.6rem;margin-bottom:0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div><b style="font-size:0.82rem;">❄️ 에어컨 필터</b></div>
+                  <span style="font-size:0.68rem;color:var(--gray-400);">약 10,000km</span>
+                </div>
+                <div style="font-size:0.72rem;color:var(--gray-500);margin-top:0.2rem;">실내 공기를 걸러주는 필터. 악취·바람 약해지면 교체 시기<br><b>팁:</b> 에어컨 냄새나면 이걸 먼저 확인!</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 20,000~30,000km -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🟠 20,000~30,000km마다</div>
+            <span style="font-size:0.68rem;padding:0.15rem 0.45rem;border-radius:6px;background:#fff3e0;color:#e65100;font-weight:600;">중요 점검</span>
+          </div>
+          <div class="card-body" style="padding:0.75rem;">
+            <div style="display:flex;flex-direction:column;gap:0.35rem;">
+              <div class="chemical-section" style="border-left-color:#e65100;padding:0.6rem;margin-bottom:0;">
+                <div><b style="font-size:0.82rem;">🛞 타이어 위치교환</b> <span style="font-size:0.7rem;color:var(--gray-400);">| 10,000~15,000km마다</span></div>
+                <div style="font-size:0.72rem;color:var(--gray-500);margin-top:0.2rem;">앞뒤 타이어를 바꿔주면 고르게 닳아서 수명이 늘어남</div>
+              </div>
+              <div class="chemical-section" style="border-left-color:#e65100;padding:0.6rem;margin-bottom:0;">
+                <div><b style="font-size:0.82rem;">🔴 브레이크 패드</b> <span style="font-size:0.7rem;color:var(--gray-400);">| 20,000~30,000km</span></div>
+                <div style="font-size:0.72rem;color:var(--gray-500);margin-top:0.2rem;">브레이크 밟을 때 "끼익" 소리 → 패드 마모 신호!<br><b>방치하면:</b> 제동 불량, 디스크까지 손상 → 수리비 급증</div>
+              </div>
+              <div class="chemical-section" style="border-left-color:#e65100;padding:0.6rem;margin-bottom:0;">
+                <div><b style="font-size:0.82rem;">🔋 배터리 점검</b> <span style="font-size:0.7rem;color:var(--gray-400);">| 2년 주기</span></div>
+                <div style="font-size:0.72rem;color:var(--gray-500);margin-top:0.2rem;">시동 걸 때 느리게 돌아가면 교체 신호. 겨울철 특히 주의!</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 40,000km 이상 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔴 40,000km 이상</div>
+            <span style="font-size:0.68rem;padding:0.15rem 0.45rem;border-radius:6px;background:var(--danger-light);color:var(--danger);font-weight:600;">주요 교체</span>
+          </div>
+          <div class="card-body" style="padding:0.75rem;">
+            <div style="font-size:0.75rem;color:var(--gray-500);margin-bottom:0.5rem;">비용이 크지만 안 하면 더 큰 고장으로 이어지는 항목들</div>
+            <div style="display:flex;flex-direction:column;gap:0.35rem;">
+              <div class="chemical-section" style="border-left-color:var(--danger);padding:0.6rem;margin-bottom:0;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                  <div><b style="font-size:0.82rem;">🛢 브레이크 오일</b></div>
+                  <span style="font-size:0.68rem;color:var(--gray-400);">40,000km</span>
+                </div>
+                <div style="font-size:0.72rem;color:var(--gray-500);margin-top:0.2rem;">브레이크 밟는 힘을 전달하는 액체. 수분이 차면 제동력 저하</div>
+              </div>
+              <div class="chemical-section" style="border-left-color:var(--danger);padding:0.6rem;margin-bottom:0;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                  <div><b style="font-size:0.82rem;">⚙️ 미션오일</b></div>
+                  <span style="font-size:0.68rem;color:var(--gray-400);">40,000~60,000km</span>
+                </div>
+                <div style="font-size:0.72rem;color:var(--gray-500);margin-top:0.2rem;">기어 변속을 부드럽게 해주는 오일. 안 갈면 변속 충격 발생</div>
+              </div>
+              <div class="chemical-section" style="border-left-color:var(--danger);padding:0.6rem;margin-bottom:0;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                  <div><b style="font-size:0.82rem;">❄️ 냉각수(부동액)</b></div>
+                  <span style="font-size:0.68rem;color:var(--gray-400);">40,000~50,000km</span>
+                </div>
+                <div style="font-size:0.72rem;color:var(--gray-500);margin-top:0.2rem;">엔진 과열 방지의 핵심. 오래되면 녹이 생겨 라디에이터 막힘</div>
+              </div>
+              <div class="chemical-section" style="border-left-color:var(--danger);padding:0.6rem;margin-bottom:0;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                  <div><b style="font-size:0.82rem;">⚡ 점화플러그</b></div>
+                  <span style="font-size:0.68rem;color:var(--gray-400);">40,000~60,000km</span>
+                </div>
+                <div style="font-size:0.72rem;color:var(--gray-500);margin-top:0.2rem;">연료에 불꽃을 튀기는 부품. 마모되면 시동 불량·연비 저하</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 📍 지정 정비업체 안내 -->
+        <div class="card" style="border:2px solid var(--primary);background:linear-gradient(135deg,#f0f7ff 0%,#e3f0fc 100%);">
+          <div class="card-header" style="background:var(--primary);color:white;">
+            <div class="card-title" style="color:white;">📍 지정 정비업체 안내</div>
+            <span style="font-size:0.68rem;padding:0.15rem 0.45rem;border-radius:6px;background:rgba(255,255,255,0.25);color:white;font-weight:600;">경영관리팀 지정</span>
+          </div>
+          <div class="card-body" style="padding:0.75rem;">
+            <div style="font-size:0.75rem;color:var(--danger);font-weight:700;margin-bottom:0.5rem;background:#fdeaea;padding:0.4rem 0.6rem;border-radius:6px;text-align:center;">
+              ⚠️ 타이어 교체/위치교환은 반드시 아래 지정 업체에서 진행해주세요
+            </div>
+            <div id="designatedShopList">
+              <div style="text-align:center;color:var(--gray-400);font-size:0.75rem;padding:0.5rem;">로딩 중...</div>
+            </div>
+            <div style="margin-top:0.6rem;display:flex;flex-direction:column;gap:0.3rem;">
+              <div style="font-size:0.72rem;color:var(--gray-500);background:var(--gray-50);padding:0.5rem 0.6rem;border-radius:6px;line-height:1.5;">
+                <b>이용 절차:</b><br>
+                1️⃣ 아래 <b>정비 요청</b> 버튼으로 경영관리팀에 요청<br>
+                2️⃣ 경영관리팀 승인 후 업체 방문 일정 안내<br>
+                3️⃣ 지정 업체 방문하여 교체 진행<br>
+                4️⃣ 정비일지에 교체 내역 기록
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 🔧 정비 요청 -->
+        <div class="card" style="border:2px solid #e65100;">
+          <div class="card-header" style="background:linear-gradient(135deg,#e65100,#f57c00);color:white;">
+            <div class="card-title" style="color:white;">🔧 정비 요청</div>
+            <span style="font-size:0.68rem;padding:0.15rem 0.45rem;border-radius:6px;background:rgba(255,255,255,0.25);color:white;font-weight:600;">경영관리팀 승인</span>
+          </div>
+          <div class="card-body" style="padding:0.75rem;">
+            <div style="font-size:0.75rem;color:var(--gray-500);margin-bottom:0.6rem;">타이어 교체, 워셔액 보충 등 정비가 필요하면 아래에서 요청하세요.</div>
+            <div style="display:flex;flex-direction:column;gap:0.4rem;">
+              <div style="font-size:0.72rem;font-weight:700;color:var(--gray-600);margin-bottom:0.15rem;">차량 선택</div>
+              <select id="maintReqVehicle" style="width:100%;padding:0.5rem;border:1px solid var(--gray-200);border-radius:8px;font-size:0.78rem;font-family:inherit;background:white;"></select>
+              <div style="font-size:0.72rem;font-weight:700;color:var(--gray-600);margin-top:0.3rem;margin-bottom:0.15rem;">요청 항목</div>
+              <div style="display:flex;flex-wrap:wrap;gap:0.35rem;" id="maintReqItems">
+                <label style="display:flex;align-items:center;gap:0.3rem;padding:0.35rem 0.6rem;background:var(--gray-50);border:1.5px solid var(--gray-200);border-radius:8px;font-size:0.75rem;cursor:pointer;transition:all 0.2s;">
+                  <input type="checkbox" name="maintReq" value="타이어 교체" style="accent-color:var(--primary);"> 🛞 타이어 교체
+                </label>
+                <label style="display:flex;align-items:center;gap:0.3rem;padding:0.35rem 0.6rem;background:var(--gray-50);border:1.5px solid var(--gray-200);border-radius:8px;font-size:0.75rem;cursor:pointer;transition:all 0.2s;">
+                  <input type="checkbox" name="maintReq" value="타이어 위치교환" style="accent-color:var(--primary);"> 🔄 타이어 위치교환
+                </label>
+                <label style="display:flex;align-items:center;gap:0.3rem;padding:0.35rem 0.6rem;background:var(--gray-50);border:1.5px solid var(--gray-200);border-radius:8px;font-size:0.75rem;cursor:pointer;transition:all 0.2s;">
+                  <input type="checkbox" name="maintReq" value="워셔액 보충" style="accent-color:var(--primary);"> 💦 워셔액 보충
+                </label>
+                <label style="display:flex;align-items:center;gap:0.3rem;padding:0.35rem 0.6rem;background:var(--gray-50);border:1.5px solid var(--gray-200);border-radius:8px;font-size:0.75rem;cursor:pointer;transition:all 0.2s;">
+                  <input type="checkbox" name="maintReq" value="엔진오일 교체" style="accent-color:var(--primary);"> 🛢 엔진오일 교체
+                </label>
+                <label style="display:flex;align-items:center;gap:0.3rem;padding:0.35rem 0.6rem;background:var(--gray-50);border:1.5px solid var(--gray-200);border-radius:8px;font-size:0.75rem;cursor:pointer;transition:all 0.2s;">
+                  <input type="checkbox" name="maintReq" value="기타 정비" style="accent-color:var(--primary);"> 🔧 기타 정비
+                </label>
+              </div>
+              <textarea id="maintReqMemo" rows="2" placeholder="상세 내용을 입력해주세요 (예: 앞 타이어 마모 심함, 워셔액 완전 소진 등)" style="width:100%;border:1px solid var(--gray-200);border-radius:8px;padding:0.5rem;font-size:0.75rem;font-family:inherit;resize:vertical;box-sizing:border-box;margin-top:0.2rem;"></textarea>
+              <button onclick="submitMaintenanceRequest()" style="margin-top:0.3rem;width:100%;padding:0.65rem;border:none;border-radius:10px;background:linear-gradient(135deg,#e65100,#f57c00);color:white;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 2px 8px rgba(230,81,0,0.3);">
+                📋 경영관리팀에 정비 요청
+              </button>
+              <div id="maintReqStatus" style="margin-top:0.3rem;text-align:center;font-size:0.72rem;color:var(--gray-400);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 월간 점검 체크리스트 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">✅ 월간 점검 체크리스트</div>
+            <span style="font-size:0.68rem;padding:0.15rem 0.45rem;border-radius:6px;background:var(--mint-light);color:var(--mint);font-weight:600;">관리팀 제출용</span>
+          </div>
+          <div class="card-body" style="padding:0.75rem;">
+            <div style="font-size:0.75rem;color:var(--gray-500);margin-bottom:0.5rem;">매월 아래 항목을 점검하고, 이상 시 관리자에게 보고하세요.</div>
+            <div style="display:flex;flex-direction:column;gap:0.3rem;" id="checklistItems">
+              <label style="display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0.5rem;background:var(--gray-50);border-radius:6px;font-size:0.78rem;cursor:pointer;">
+                <input type="checkbox" id="chk_tirePressure" style="width:1.1rem;height:1.1rem;accent-color:var(--success);"> 타이어 공기압 확인 (4개 모두)
+              </label>
+              <label style="display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0.5rem;background:var(--gray-50);border-radius:6px;font-size:0.78rem;cursor:pointer;">
+                <input type="checkbox" id="chk_tireWear" style="width:1.1rem;height:1.1rem;accent-color:var(--success);"> 타이어 마모 상태 확인
+              </label>
+              <label style="display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0.5rem;background:var(--gray-50);border-radius:6px;font-size:0.78rem;cursor:pointer;">
+                <input type="checkbox" id="chk_washerFluid" style="width:1.1rem;height:1.1rem;accent-color:var(--success);"> 워셔액 잔량 확인
+              </label>
+              <div id="washerFluidSub" style="display:none;margin-left:1.6rem;margin-top:-0.15rem;margin-bottom:0.15rem;">
+                <label style="display:inline-flex;align-items:center;gap:0.3rem;padding:0.25rem 0.5rem;background:#fff3e0;border:1.5px solid #ff9800;border-radius:6px;font-size:0.72rem;cursor:pointer;color:#e65100;font-weight:600;">
+                  <input type="checkbox" id="chk_washerFluidLow" style="width:0.9rem;height:0.9rem;accent-color:#e65100;"> 💦 워셔액 부족 — 보충 요청
+                </label>
+              </div>
+              <label style="display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0.5rem;background:var(--gray-50);border-radius:6px;font-size:0.78rem;cursor:pointer;">
+                <input type="checkbox" id="chk_appearance" style="width:1.1rem;height:1.1rem;accent-color:var(--success);"> 외관 상태 확인 (긁힘, 파손)
+              </label>
+              <label style="display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0.5rem;background:var(--gray-50);border-radius:6px;font-size:0.78rem;cursor:pointer;">
+                <input type="checkbox" id="chk_oilLeak" style="width:1.1rem;height:1.1rem;accent-color:var(--success);"> 누유 여부 확인 (차량 아래 바닥)
+              </label>
+              <label style="display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0.5rem;background:var(--gray-50);border-radius:6px;font-size:0.78rem;cursor:pointer;">
+                <input type="checkbox" id="chk_lights" style="width:1.1rem;height:1.1rem;accent-color:var(--success);"> 등화장치 점검 (전조등, 후미등, 방향지시등)
+              </label>
+              <label style="display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0.5rem;background:var(--gray-50);border-radius:6px;font-size:0.78rem;cursor:pointer;">
+                <input type="checkbox" id="chk_warningLights" style="width:1.1rem;height:1.1rem;accent-color:var(--success);"> 계기판 경고등 점등 여부 확인
+              </label>
+            </div>
+            <div style="margin-top:0.6rem;">
+              <textarea id="checklistMemo" rows="2" placeholder="이상사항이 있으면 입력해주세요..." style="width:100%;border:1px solid var(--gray-200);border-radius:8px;padding:0.5rem;font-size:0.75rem;font-family:inherit;resize:vertical;box-sizing:border-box;"></textarea>
+            </div>
+            <div id="checklistStatusArea" style="margin-top:0.4rem;text-align:center;font-size:0.72rem;color:var(--gray-400);"></div>
+            <button onclick="submitChecklist()" id="checklistSubmitBtn" style="margin-top:0.5rem;width:100%;padding:0.6rem;border:none;border-radius:10px;background:var(--primary);color:white;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;">
+              ✅ 관리팀에 제출
+            </button>
+          </div>
+        </div>
+
+        <!-- 주기 요약 -->
+        <div style="background:var(--primary-light);padding:0.65rem;border-radius:10px;text-align:center;font-size:0.78rem;color:var(--primary);font-weight:600;">
+          💡 기억하세요: "월 1회 눈으로 점검" + "km 도달 시 교체" → 고장 예방의 핵심!
+        </div>
+      </div>
+
+      <!-- ===== 서브3: 소모품 분류 (케미컬류) ===== -->
+      <div class="learn-sub" id="learn-chemical" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🧴 차량 소모품 종류 알아보기</div>
+          </div>
+          <div class="card-body">
+            <p style="font-size:0.78rem;color:var(--gray-500);margin-bottom:0.75rem;">
+              정비일지 작성 시 "정비구분"에 해당 분류를 선택하세요.<br>
+              차량에 들어가는 소모품이 어떤 역할을 하는지 알면 관리가 쉬워집니다!
+            </p>
+
+            <div class="chemical-section" style="border-left-color:#4a6fa5;">
+              <div class="chemical-title" style="color:#4a6fa5;">🛢 1. 오일 및 액체류 (필수 소모품)</div>
+              <div style="margin-bottom:0.4rem;"><span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:6px;font-size:0.68rem;font-weight:600;background:#e3ecf7;color:#4a6fa5;">정비구분: 오일 및 액체류 교체</span></div>
+              <div style="font-size:0.72rem;color:var(--gray-500);margin-bottom:0.35rem;padding:0.25rem 0.5rem;background:#f0f4fa;border-radius:6px;">💡 차량의 혈액 같은 존재! 주기적으로 교체하지 않으면 엔진이 망가집니다.</div>
+              <div class="chemical-item"><span class="chemical-name">엔진오일</span><span class="chemical-desc">엔진 윤활 (7,000~8,000km 교체)</span></div>
+              <div class="chemical-item"><span class="chemical-name">브레이크액</span><span class="chemical-desc">제동력 전달 (40,000km 교체)</span></div>
+              <div class="chemical-item"><span class="chemical-name">냉각수(부동액)</span><span class="chemical-desc">과열 방지 (40,000~50,000km 교체)</span></div>
+              <div class="chemical-item"><span class="chemical-name">미션오일</span><span class="chemical-desc">변속 부드럽게 (40,000~60,000km 교체)</span></div>
+              <div class="chemical-item"><span class="chemical-name">워셔액</span><span class="chemical-desc">앞유리 세척 (부족 시 수시 보충)</span></div>
+            </div>
+
+            <div class="chemical-section" style="border-left-color:#5ba55b;">
+              <div class="chemical-title" style="color:#5ba55b;">🧹 2. 세정 및 플러싱류 (클리너)</div>
+              <div style="margin-bottom:0.4rem;"><span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:6px;font-size:0.68rem;font-weight:600;background:#e8f5e8;color:#5ba55b;">정비구분: 세정 및 플러싱</span></div>
+              <div style="font-size:0.72rem;color:var(--gray-500);margin-bottom:0.35rem;padding:0.25rem 0.5rem;background:#f3faf3;border-radius:6px;">💡 엔진·부품 내부에 쌓인 때를 제거하는 청소용 소모품 (정비소에서 진행)</div>
+              <div class="chemical-item"><span class="chemical-name">엔진 플러싱액</span><span class="chemical-desc">오일 교체 전 엔진 내부 세정</span></div>
+              <div class="chemical-item"><span class="chemical-name">스로틀 바디 클리너</span><span class="chemical-desc">공기 통로의 카본 제거</span></div>
+              <div class="chemical-item"><span class="chemical-name">브레이크 클리너</span><span class="chemical-desc">브레이크 부품 기름기 제거</span></div>
+            </div>
+
+            <div class="chemical-section" style="border-left-color:#d4a029;">
+              <div class="chemical-title" style="color:#d4a029;">💊 3. 첨가제 및 보호제 (영양제)</div>
+              <div style="margin-bottom:0.4rem;"><span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:6px;font-size:0.68rem;font-weight:600;background:#fef7e0;color:#d4a029;">정비구분: 첨가제 및 보호제</span></div>
+              <div style="font-size:0.72rem;color:var(--gray-500);margin-bottom:0.35rem;padding:0.25rem 0.5rem;background:#fffcf0;border-radius:6px;">💡 연료·오일에 넣어서 성능을 개선하는 보조제 (비타민 같은 역할)</div>
+              <div class="chemical-item"><span class="chemical-name">연료 첨가제</span><span class="chemical-desc">주유 시 넣으면 엔진 세정·연비 개선</span></div>
+              <div class="chemical-item"><span class="chemical-name">누유 방지제</span><span class="chemical-desc">오일 약간 새는 것 방지</span></div>
+              <div class="chemical-item"><span class="chemical-name">부스터</span><span class="chemical-desc">엔진 출력 향상 보조</span></div>
+            </div>
+
+            <div class="chemical-section" style="border-left-color:#8b6baf;">
+              <div class="chemical-title" style="color:#8b6baf;">⚙️ 4. 구리스 및 윤활제</div>
+              <div style="margin-bottom:0.4rem;"><span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:6px;font-size:0.68rem;font-weight:600;background:#f0eaf7;color:#8b6baf;">정비구분: 구리스 및 윤활제</span></div>
+              <div style="font-size:0.72rem;color:var(--gray-500);margin-bottom:0.35rem;padding:0.25rem 0.5rem;background:#f8f5fc;border-radius:6px;">💡 움직이는 부분에 바르는 기름. 삐걱거림·녹 방지용</div>
+              <div class="chemical-item"><span class="chemical-name">구리스(Grease)</span><span class="chemical-desc">관절·회전부위 윤활 (끈적한 기름)</span></div>
+              <div class="chemical-item"><span class="chemical-name">침투성 윤활제</span><span class="chemical-desc">녹 제거·잡소리 방지 (WD-40 등)</span></div>
+            </div>
+
+            <div class="chemical-section" style="border-left-color:var(--mint);">
+              <div class="chemical-title" style="color:var(--mint);">🔧 5. 필터류 및 기타 부품</div>
+              <div style="margin-bottom:0.4rem;"><span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:6px;font-size:0.68rem;font-weight:600;background:var(--mint-light);color:var(--mint);">정비구분: 일상점검 또는 기타</span></div>
+              <div style="font-size:0.72rem;color:var(--gray-500);margin-bottom:0.35rem;padding:0.25rem 0.5rem;background:#f0faf8;border-radius:6px;">💡 오염물질을 걸러주는 필터와 소모성 부품들</div>
+              <div class="chemical-item"><span class="chemical-name">오일필터</span><span class="chemical-desc">엔진오일과 같이 교체 (세트)</span></div>
+              <div class="chemical-item"><span class="chemical-name">에어필터</span><span class="chemical-desc">엔진 흡기 공기 정화 (10,000km)</span></div>
+              <div class="chemical-item"><span class="chemical-name">에어컨필터</span><span class="chemical-desc">실내 공기 정화 (10,000km)</span></div>
+              <div class="chemical-item"><span class="chemical-name">와이퍼 블레이드</span><span class="chemical-desc">줄 생기면 교체 (6개월~1년)</span></div>
+              <div class="chemical-item"><span class="chemical-name">브레이크 패드</span><span class="chemical-desc">마모 시 교체 (20,000~30,000km)</span></div>
+              <div class="chemical-item"><span class="chemical-name">점화플러그</span><span class="chemical-desc">시동 점화용 (40,000~60,000km)</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:var(--primary-light);padding:0.65rem;border-radius:10px;text-align:center;font-size:0.78rem;color:var(--primary);font-weight:600;">
+          ✅ 학습을 마치셨다면 "운행기록" 또는 "정비일지" 탭으로 이동하세요!
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- TAB 2: 운행기록 입력 -->
+    <!-- ================================================================ -->
+    <div class="tab-panel" id="tab-drive" style="display:none;">
+
+      <!-- 🛢 엔진오일 교체 알림 배너 -->
+      <div id="oilAlertArea"></div>
+
+      <!-- 배정 차량 정보 (직원별 자동 표시) -->
+      <div id="myVehicleInfo"></div>
+
+      <!-- 운행기록 입력 폼 -->
+      <div id="driveFormPanel">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📝 운행기록 입력</div>
+          </div>
+          <div class="card-body">
+            <!-- 차량이 여러 대일 때만 표시되는 선택 -->
+            <div class="form-group" id="vehicleSelectGroup" style="display:none;">
+              <label class="form-label">차량 선택</label>
+              <select class="form-select" id="driveVehicleSelect" onchange="onDriveVehicleChange()">
+              </select>
+            </div>
+
+            <div id="selectedVehicleInfo" style="background:var(--primary-light);padding:0.5rem 0.85rem;border-radius:8px;font-size:0.82rem;font-weight:600;color:var(--primary);margin-bottom:0.85rem;text-align:center;"></div>
+
+            <div class="form-group">
+              <label class="form-label">날짜</label>
+              <input type="date" class="form-input" id="inputDate">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">출발지</label>
+              <input type="text" class="form-input" id="inputFrom" placeholder="예: 회사, 강남현장">
+              <div class="quick-btns" id="quickFrom"></div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">도착지</label>
+              <input type="text" class="form-input" id="inputTo" placeholder="예: 판교현장, 본사">
+              <div class="quick-btns" id="quickTo"></div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">운행 목적</label>
+              <input type="text" class="form-input" id="inputPurpose" placeholder="예: 자재운반, 현장출장">
+              <div class="quick-btns" id="quickPurpose"></div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">출발 km *</label>
+                <input type="text" class="form-input" id="inputStartKm" placeholder="계기판 숫자" inputmode="numeric" oninput="formatAmountField(this)">
+              </div>
+              <div class="form-group">
+                <label class="form-label">도착 km *</label>
+                <input type="text" class="form-input" id="inputEndKm" placeholder="계기판 숫자" inputmode="numeric" oninput="formatAmountField(this)">
+              </div>
+            </div>
+            <div style="font-size:0.7rem;color:var(--gray-400);margin:-0.3rem 0 0.3rem;padding:0 0.2rem;">* 차량 계기판의 총 주행거리(ODO) 숫자를 입력하세요</div>
+            <div class="km-result" id="kmResult" style="display:none;">주행거리: 0 km</div>
+
+            <div class="form-group">
+              <label class="form-label">주유비 (원)</label>
+              <input type="text" class="form-input" id="inputFuelCost" placeholder="주유 시에만 입력" inputmode="numeric" oninput="formatAmountField(this)">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">비고</label>
+              <input type="text" class="form-input" id="inputMemo" placeholder="추가 메모 (선택)">
+            </div>
+
+            <button class="btn btn-success btn-full btn-lg" onclick="saveDriveLog()" style="margin-top:0.5rem;">저장하기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 차량 미배정 안내 -->
+      <div id="noVehiclePanel" style="display:none;">
+        <div class="card">
+          <div class="card-body">
+            <div class="empty-state">
+              <div class="empty-icon">🚗</div>
+              <div class="empty-text">배정된 차량이 없습니다.<br><small>관리자에게 차량 배정을 요청해주세요.</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 오늘의 운행기록 (리스트) -->
+      <div id="todaySection"></div>
+
+      <!-- 📋 내 운행기록 테이블 -->
+      <div class="card" style="margin-top:1rem;">
+        <div class="card-header">
+          <div class="card-title">📋 내 운행기록</div>
+          <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+            <input type="month" class="form-input" id="driveLogMonth" onchange="renderDriveLogTable()" style="min-width:130px;font-size:0.78rem;">
+            <button class="btn btn-sm btn-outline" onclick="document.getElementById('driveLogImportFile').click()" style="font-size:0.75rem;">📤 엑셀 업로드</button>
+            <input type="file" id="driveLogImportFile" accept=".xlsx,.xls" style="display:none" onchange="importDriveLogExcel(event)">
+            <button class="btn btn-sm btn-outline" onclick="exportDriveLogExcel()" style="font-size:0.75rem;">📥 엑셀</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr>
+                <th>날짜</th><th>출발지</th><th>도착지</th><th>목적</th><th>출발km</th><th>도착km</th><th>거리</th><th>주유비</th><th>비고</th>
+              </tr></thead>
+              <tbody id="driveLogTableBody">
+                <tr><td colspan="9" style="text-align:center;color:var(--gray-400);padding:1.5rem;">운행기록이 없습니다.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- TAB 3: 정비일지 작성 -->
+    <!-- ================================================================ -->
+    <div class="tab-panel" id="tab-diary" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">✍️ 정비일지 작성</div>
+        </div>
+        <div class="card-body">
+          <input type="hidden" id="editIdx" value="-1">
+          <input type="hidden" id="editVid" value="">
+
+          <!-- 차량 배정 배너 (1대일 때 자동 표시) -->
+          <div id="diaryVehicleBanner"></div>
+
+          <!-- 차량 선택 (여러 대일 때만 표시) -->
+          <div class="form-group" id="diaryVehicleSelectGroup">
+            <label class="form-label">차량 선택 *</label>
+            <select class="form-select" id="dyVehicle">
+              <option value="">-- 차량을 선택하세요 --</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">정비완료일 *</label>
+              <input type="date" class="form-input" id="dyDate">
+            </div>
+            <div class="form-group">
+              <label class="form-label">정비구분</label>
+              <select class="form-select" id="dyCategory" onchange="showCategoryHint()">
+                <option value="오일 및 액체류 교체">🛢 오일 및 액체류 교체</option>
+                <option value="세정 및 플러싱">🧹 세정 및 플러싱</option>
+                <option value="첨가제 및 보호제">💊 첨가제 및 보호제</option>
+                <option value="구리스 및 윤활제">⚙️ 구리스 및 윤활제</option>
+                <option value="일상점검">🔧 일상점검</option>
+                <option value="수리">🔩 수리</option>
+                <option value="세차">🚿 세차</option>
+                <option value="기타">📌 기타</option>
+              </select>
+              <div id="categoryHint" style="margin-top:0.3rem;font-size:0.7rem;color:var(--gray-400);"></div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">주행거리 (km)</label>
+              <input type="text" class="form-input" id="dyKm" placeholder="정비 시점 계기판 km" inputmode="numeric" oninput="formatAmountField(this)">
+              <div style="font-size:0.65rem;color:var(--gray-400);margin-top:0.2rem;">정비 시점의 계기판 총 주행거리</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">비용 (원)</label>
+              <input type="text" class="form-input" id="dyCost" placeholder="정비 비용 입력" inputmode="numeric" oninput="formatAmountField(this)">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">정비 내용 *</label>
+            <textarea class="form-textarea" id="dyDesc" placeholder="어떤 정비/점검을 했는지 상세하게 적어주세요.&#10;예) 엔진오일 교체 (5W-30, 4L), 에어필터 교체"></textarea>
+          </div>
+
+          <button class="btn btn-primary btn-full" onclick="saveDiary()" id="saveBtn">📝 정비일지 저장</button>
+          <button class="btn btn-outline btn-full" onclick="resetDiaryForm()" style="margin-top:0.4rem;" id="cancelBtn">초기화</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- TAB 4: 내 기록 (운행기록 + 정비일지 통합) -->
+    <!-- ================================================================ -->
+    <div class="tab-panel" id="tab-records" style="display:none;">
+      <div class="record-toggle" id="recordToggle">
+        <button class="record-toggle-btn active" onclick="switchRecordView('driving')">🚗 운행기록</button>
+        <button class="record-toggle-btn" onclick="switchRecordView('diaryList')">✍️ 정비일지</button>
+        <button class="record-toggle-btn" onclick="switchRecordView('stats')">📊 내 통계</button>
+      </div>
+      <div id="myRecordsArea"></div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- TAB 5: 장비등록 -->
+    <!-- ================================================================ -->
+    <div class="tab-panel" id="tab-equipment" style="display:none;">
+      <div class="section-card">
+        <div class="section-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+          <span>📷 내 차량 장비</span>
+          <button class="btn btn-sm btn-primary" onclick="showDriverEquipForm()">+ 새 장비 등록</button>
+        </div>
+        <div style="margin-bottom:0.8rem;">
+          <select class="form-input" id="driverEquipVehicle" onchange="renderDriverEquipment()" style="font-size:0.85rem;">
+            <option value="">-- 차량 선택 --</option>
+          </select>
+        </div>
+
+        <!-- 인라인 등록 폼 (숨김) -->
+        <div id="driverEquipForm" style="display:none;margin-bottom:1rem;padding:1rem;background:var(--gray-50);border-radius:10px;border:1px solid var(--gray-200);">
+          <div style="font-weight:600;font-size:0.9rem;margin-bottom:0.8rem;">📷 장비 등록</div>
+          <input type="hidden" id="driverEditEquipId">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
+            <div>
+              <label class="form-label" style="font-size:0.75rem;">장비 분류 *</label>
+              <select class="form-input" id="driverEqCategory" onchange="updateDriverEqQuickBtns()" style="font-size:0.85rem;">
+                <option value="">선택</option>
+                <option value="번호판">🔢 번호판</option>
+                <option value="블랙박스">📹 블랙박스</option>
+                <option value="안전장비">🛡 안전장비</option>
+                <option value="편의용품">🎁 편의용품</option>
+                <option value="내비게이션">🗺 내비게이션</option>
+                <option value="기타">📦 기타</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" style="font-size:0.75rem;">상태</label>
+              <select class="form-input" id="driverEqStatus" style="font-size:0.85rem;">
+                <option value="정상">정상</option>
+                <option value="고장">고장</option>
+                <option value="교체필요">교체필요</option>
+                <option value="분실">분실</option>
+                <option value="제거">제거</option>
+              </select>
+            </div>
+            <div style="grid-column:1/-1;">
+              <label class="form-label" style="font-size:0.75rem;">장비명 *</label>
+              <input type="text" class="form-input" id="driverEqName" placeholder="장비명 입력" style="font-size:0.85rem;">
+              <div id="driverEqQuickBtns" style="display:flex;flex-wrap:wrap;gap:0.3rem;margin-top:0.3rem;"></div>
+            </div>
+            <div style="grid-column:1/-1;">
+              <label class="form-label" style="font-size:0.75rem;">메모</label>
+              <textarea class="form-input" id="driverEqMemo" rows="2" placeholder="비고 사항" style="font-size:0.85rem;"></textarea>
+            </div>
+            <div style="grid-column:1/-1;">
+              <label class="form-label" style="font-size:0.75rem;">사진 (최대 3장)</label>
+              <input type="file" class="form-input" id="driverEqPhotoUpload" accept="image/*" multiple onchange="previewDriverEquipPhotos(this)" style="font-size:0.8rem;">
+              <p style="font-size:0.65rem;color:var(--gray-400);margin-top:0.2rem;">이미지만 가능, 5MB 이하 (자동 압축)</p>
+              <div id="driverEqPhotoPreview" style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.4rem;"></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:0.5rem;margin-top:0.8rem;">
+            <button class="btn btn-primary btn-sm" onclick="saveDriverEquipment()">💾 저장</button>
+            <button class="btn btn-outline btn-sm" onclick="cancelDriverEquipForm()">취소</button>
+          </div>
+        </div>
+
+        <div id="driverEquipmentList"></div>
+      </div>
+
+      <!-- 사진 갤러리 -->
+      <div id="driverEquipPhotoOverlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;">
+        <div style="position:absolute;top:1rem;right:1rem;">
+          <button onclick="closeDriverEquipPhotos()" style="background:none;border:none;color:#fff;font-size:2rem;cursor:pointer;">&times;</button>
+        </div>
+        <div style="position:relative;display:flex;align-items:center;width:100%;justify-content:center;padding:0 3rem;">
+          <button id="driverEqPhotoPrev" onclick="navigateDriverEquipPhoto(-1)" style="position:absolute;left:0.5rem;background:rgba(255,255,255,0.2);border:none;color:#fff;font-size:1.5rem;padding:0.5rem 0.8rem;border-radius:50%;cursor:pointer;">&#10094;</button>
+          <img id="driverEqPhotoViewer" src="" style="max-width:90%;max-height:75vh;border-radius:4px;">
+          <button id="driverEqPhotoNext" onclick="navigateDriverEquipPhoto(1)" style="position:absolute;right:0.5rem;background:rgba(255,255,255,0.2);border:none;color:#fff;font-size:1.5rem;padding:0.5rem 0.8rem;border-radius:50%;cursor:pointer;">&#10095;</button>
+        </div>
+        <div id="driverEqPhotoCounter" style="color:#aaa;margin-top:0.5rem;font-size:0.8rem;"></div>
+      </div>
+    </div>
+
+  </div><!-- /mainContent -->
+</div><!-- /container -->
+
+<!-- PASSWORD OVERLAY (접속 시 가장 먼저 표시) -->
+<div class="name-overlay" id="passwordOverlay">
+  <div class="name-box">
+    <div style="font-size:2.5rem;margin-bottom:0.5rem;">🔒</div>
+    <div class="name-box-title">직원용 차량관리</div>
+    <div class="name-box-desc">본인 비밀번호를 입력해주세요</div>
+    <div class="form-group" style="margin-bottom:0.5rem;">
+      <input type="password" class="form-input" id="passwordInput" placeholder="개인 비밀번호" maxlength="20" style="text-align:center;font-size:1rem;" onkeydown="if(event.key==='Enter')checkPassword()">
+    </div>
+    <div id="passwordError" style="font-size:0.75rem;color:var(--danger);margin-bottom:0.5rem;display:none;">비밀번호가 틀렸습니다. 관리자에게 문의하세요.</div>
+    <button class="btn btn-primary btn-full" onclick="checkPassword()">접속하기</button>
+    <div style="margin-top:0.75rem;font-size:0.72rem;color:var(--gray-400);">비밀번호를 모르시면 관리자에게 문의해주세요</div>
+  </div>
+</div>
+
+<!-- NAME SELECT OVERLAY -->
+<div class="name-overlay" id="nameOverlay" style="display:none;">
+  <div class="name-box" style="max-width:380px;">
+    <div class="name-box-title">👤 이름을 선택해주세요</div>
+    <div class="name-box-desc">운행기록과 정비일지에 작성자로 기록됩니다</div>
+    <div id="nameButtonList" class="name-btn-list">
+      <div style="color:var(--gray-400);font-size:0.85rem;padding:1rem;">직원 목록을 불러오는 중...</div>
+    </div>
+    <!-- 직원 목록 비었을 때 안내 -->
+    <div id="empEmptyGuide" style="display:none;margin-top:0.75rem;padding:0.75rem;background:var(--warning-light);border-radius:10px;font-size:0.8rem;color:var(--gray-600);text-align:center;">
+      관리자에게 직원 등록을 요청해주세요<br><span style="font-size:0.72rem;color:var(--gray-400);">관리대장 → 👥 직원관리에서 등록</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== JAVASCRIPT ===== -->
+<script>
+// ========================================
+// FIREBASE
+// ========================================
+const firebaseConfig = {
+  apiKey: "AIzaSyDT4l9pSx3ozpcvPzRtfdCwNI0KqMxSk2s",
+  authDomain: "order-d03ce.firebaseapp.com",
+  projectId: "order-d03ce",
+  storageBucket: "order-d03ce.firebasestorage.app",
+  messagingSenderId: "930014374996",
+  appId: "1:930014374996:web:67d764f5bc946d1781d1c1"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+async function fbLoad(col, docId) {
+  try { const d = await db.collection(col).doc(docId).get(); return d.exists ? d.data() : null; } catch(e) { return null; }
+}
+async function fbSave(col, docId, data) {
+  try { await db.collection(col).doc(docId).set(data); } catch(e) { console.error('FB save err:', e); }
+}
+async function fbLoadAll(col) {
+  try {
+    const snap = await db.collection(col).get();
+    const r = {};
+    snap.forEach(doc => { const d = doc.data(); r[doc.id] = d.data ? JSON.parse(d.data) : d; });
+    return r;
+  } catch(e) { return {}; }
+}
+
+// ========================================
+// PASSWORD CHECK (개별 비밀번호 + 공통 비밀번호 폴백)
+// ========================================
+let employeePasswords = {}; // { 이름: 비밀번호 }
+let commonPassword = '1234'; // 기본 공통 비밀번호
+let isAuthenticated = false;
+
+async function loadPassword() {
+  // 개별 비밀번호 로드
+  const fbPW = await fbLoad('vehicle-settings', 'employee-passwords');
+  if (fbPW && fbPW.passwords) {
+    employeePasswords = fbPW.passwords;
+  }
+
+  // 기존 공통 비밀번호 로드 (폴백용)
+  const fbCommon = await fbLoad('vehicle-settings', 'employee-access');
+  if (fbCommon && fbCommon.password) {
+    commonPassword = fbCommon.password;
+  }
+
+  // 세션 내 이미 인증된 경우 바로 통과
+  const sessionAuth = sessionStorage.getItem('vehicleAuth');
+  const sessionUser = sessionStorage.getItem('vehicleAuthUser');
+  if (sessionAuth === 'ok' && sessionUser) {
+    isAuthenticated = true;
+    userName = sessionUser;
+    localStorage.setItem('driverName', userName);
+    localStorage.setItem('diaryUserName', userName);
+    document.getElementById('passwordOverlay').style.display = 'none';
+    await initApp();
+  } else {
+    document.getElementById('passwordOverlay').style.display = 'flex';
+    setTimeout(() => document.getElementById('passwordInput').focus(), 300);
+  }
+}
+
+async function checkPassword() {
+  const input = document.getElementById('passwordInput').value;
+  if (!input) return;
+
+  // 1차: 개별 비밀번호 매칭 → 자동 본인 확인
+  let matchedName = null;
+  for (const [name, pw] of Object.entries(employeePasswords)) {
+    if (pw === input) {
+      matchedName = name;
+      break;
+    }
+  }
+
+  if (matchedName) {
+    // 개별 비밀번호 매칭 → 바로 로그인
+    isAuthenticated = true;
+    userName = matchedName;
+    localStorage.setItem('driverName', userName);
+    localStorage.setItem('diaryUserName', userName);
+    sessionStorage.setItem('vehicleAuth', 'ok');
+    sessionStorage.setItem('vehicleAuthUser', userName);
+    document.getElementById('passwordOverlay').style.display = 'none';
+    document.getElementById('passwordError').style.display = 'none';
+    document.getElementById('currentUser').textContent = userName;
+    showToast(`${userName}님 환영합니다!`);
+    await initApp();
+  } else if (input === commonPassword) {
+    // 2차: 공통 비밀번호(기본 1234) → 이름 선택 화면
+    isAuthenticated = true;
+    sessionStorage.setItem('vehicleAuth', 'ok');
+    document.getElementById('passwordOverlay').style.display = 'none';
+    document.getElementById('passwordError').style.display = 'none';
+    // 이름 선택 화면 표시
+    showNameOverlay();
+    await initApp();
+  } else {
+    document.getElementById('passwordError').style.display = 'block';
+    document.getElementById('passwordInput').value = '';
+    document.getElementById('passwordInput').focus();
+  }
+}
+
+// ========================================
+// DATA
+// ========================================
+const OIL_CHANGE_INTERVAL = 8000; // 엔진오일 교체 주기 km
+
+// 이미지 압축 (base64)
+function compressImage(file, maxWidth, quality) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        if (w > maxWidth) { h = h * maxWidth / w; w = maxWidth; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// 소모품 교체 주기 설정
+const MAINTENANCE_INTERVALS = [
+  // 5,000~10,000km
+  { key: 'engineOil', name: '엔진오일', icon: '🛢', interval: 8000, keywords: ['엔진오일', '엔진 오일', 'engine oil', '오일필터', '오일 필터'], categoryMatch: '오일', warnAt: 6000 },
+  { key: 'airFilter', name: '에어필터', icon: '🌬', interval: 10000, keywords: ['에어필터', '에어 필터', 'air filter'], categoryMatch: '', warnAt: 8000 },
+  { key: 'acFilter', name: '에어컨필터', icon: '❄️', interval: 10000, keywords: ['에어컨필터', '에어컨 필터', '캐빈필터'], categoryMatch: '', warnAt: 8000 },
+  // 20,000~30,000km
+  { key: 'tireRotation', name: '타이어 위치교환', icon: '🔄', interval: 15000, keywords: ['타이어 위치교환', '위치교환', '로테이션', '타이어로테이션'], categoryMatch: '', warnAt: 12000 },
+  { key: 'brakePad', name: '브레이크패드', icon: '🔴', interval: 30000, keywords: ['브레이크패드', '브레이크 패드', 'brake pad'], categoryMatch: '', warnAt: 25000 },
+  { key: 'battery', name: '배터리', icon: '🔋', interval: 40000, keywords: ['배터리', '밧데리', 'battery'], categoryMatch: '', warnAt: 35000 },
+  // 40,000km 이상
+  { key: 'brakeOil', name: '브레이크오일', icon: '🧴', interval: 40000, keywords: ['브레이크오일', '브레이크 오일', 'brake oil', 'DOT'], categoryMatch: '', warnAt: 35000 },
+  { key: 'tire', name: '타이어 교체', icon: '🛞', interval: 40000, keywords: ['타이어 교체', '타이어교체'], categoryMatch: '', warnAt: 35000 },
+  { key: 'coolant', name: '냉각수(부동액)', icon: '💧', interval: 45000, keywords: ['냉각수', '부동액', 'coolant', '쿨란트'], categoryMatch: '', warnAt: 40000 },
+  { key: 'missionOil', name: '미션오일', icon: '⚙️', interval: 50000, keywords: ['미션오일', '미션 오일', '변속기오일', 'ATF', 'transmission'], categoryMatch: '', warnAt: 40000 },
+  { key: 'sparkPlug', name: '점화플러그', icon: '⚡', interval: 50000, keywords: ['점화플러그', '점화 플러그', 'spark plug', '스파크'], categoryMatch: '', warnAt: 40000 }
+];
+let vehicleData = {};
+let vehicleDrivingLog = {};
+let vehicleDiary = {};
+let vehicleEquipment = {};
+let vehicleInsurance = {};
+let selectedVehicleId = null;
+let userName = '';
+let currentTab = 'learn';
+let currentRecordView = 'driving';
+let currentLearnSub = 'principle';
+let recentPlaces = JSON.parse(localStorage.getItem('recentPlaces') || '[]');
+let recentPurposes = JSON.parse(localStorage.getItem('recentPurposes') || '[]');
+
+const defaultPlaces = ['회사', '본사', '현장'];
+const defaultPurposes = ['현장출장', '자재운반', '업무미팅', '출퇴근', '고객방문'];
+
+// ========================================
+// UTILS
+// ========================================
+function showToast(msg, type='success') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; setTimeout(() => t.remove(), 300); }, 2500);
+}
+function fmt(n) { return n ? Number(n).toLocaleString() : '0'; }
+function getDday(dateStr) {
+  if (!dateStr) return null;
+  return Math.ceil((new Date(dateStr) - new Date()) / (1000*60*60*24));
+}
+function formatAmountField(el) {
+  const raw = el.value.replace(/[^0-9]/g, '');
+  el.value = raw ? Number(raw).toLocaleString() : '';
+}
+
+// ========================================
+// USER NAME (직원 목록 선택 방식)
+// ========================================
+let employeeList = [];
+
+async function loadEmployeeList() {
+  const EXCLUDE_NAMES = ['공용', '사무실']; // 직원이 아닌 이름 제외
+  // 1순위: Firebase에 저장된 직원 목록
+  try {
+    const fbEmp = await fbLoad('vehicle-settings', 'employees');
+    if (fbEmp && fbEmp.list && fbEmp.list.length > 0) {
+      employeeList = fbEmp.list.filter(n => !EXCLUDE_NAMES.includes(n));
+      return;
+    }
+  } catch(e) {}
+
+  // 2순위: 차량 데이터의 driver 필드에서 자동 추출
+  const drivers = new Set();
+  Object.values(vehicleData).forEach(v => {
+    if (v.driver && v.driver.trim() && !EXCLUDE_NAMES.includes(v.driver.trim())) drivers.add(v.driver.trim());
+  });
+  if (drivers.size > 0) {
+    employeeList = [...drivers].sort();
+    return;
+  }
+
+  // 3순위: 빈 목록 (텍스트 입력 폴백 표시)
+  employeeList = [];
+}
+
+function renderNameButtons() {
+  const list = document.getElementById('nameButtonList');
+  const guide = document.getElementById('empEmptyGuide');
+
+  if (employeeList.length === 0) {
+    list.innerHTML = '<div style="color:var(--gray-400);font-size:0.85rem;padding:0.5rem;">등록된 직원이 없습니다.</div>';
+    guide.style.display = 'block';
+    return;
+  }
+
+  guide.style.display = 'none';
+  list.innerHTML = employeeList.map(name =>
+    `<button class="name-btn" onclick="selectName('${name}')">${name}</button>`
+  ).join('');
+}
+
+function selectName(name) {
+  userName = name;
+  localStorage.setItem('driverName', name);
+  localStorage.setItem('diaryUserName', name);
+  sessionStorage.setItem('vehicleAuthUser', name); // 세션에 사용자 저장
+  document.getElementById('currentUser').textContent = name;
+  document.getElementById('nameOverlay').style.display = 'none';
+  showToast(`${name}님 환영합니다!`);
+
+  // 배정 차량 자동 세팅
+  if (currentTab === 'drive') {
+    setupDriveTab();
+  }
+  // 정비일지 차량 목록 갱신
+  populateVehicleSelect();
+  renderTodayLogs();
+}
+
+function initUser() {
+  // 개별 비밀번호 방식: 로그인 시 자동으로 userName이 설정됨
+  // sessionStorage에서 인증된 사용자 확인
+  const sessionUser = sessionStorage.getItem('vehicleAuthUser');
+  if (sessionUser) {
+    userName = sessionUser;
+    localStorage.setItem('driverName', sessionUser);
+    localStorage.setItem('diaryUserName', sessionUser);
+    document.getElementById('currentUser').textContent = userName;
+  } else {
+    // 로그인 안 된 상태 → 비밀번호 화면으로
+    const saved = localStorage.getItem('driverName') || '';
+    if (saved) {
+      userName = saved;
+      document.getElementById('currentUser').textContent = userName;
+    }
+  }
+}
+
+async function showNameOverlay() {
+  await loadEmployeeList();
+  renderNameButtons();
+  document.getElementById('nameOverlay').style.display = 'flex';
+}
+
+function changeUser() {
+  // 로그아웃 후 비밀번호 재입력
+  if (confirm('다른 사용자로 로그인하시겠습니까?')) {
+    sessionStorage.removeItem('vehicleAuth');
+    sessionStorage.removeItem('vehicleAuthUser');
+    userName = '';
+    localStorage.removeItem('driverName');
+    localStorage.removeItem('diaryUserName');
+    document.getElementById('currentUser').textContent = '이름 설정';
+    document.getElementById('passwordInput').value = '';
+    document.getElementById('passwordError').style.display = 'none';
+    document.getElementById('passwordOverlay').style.display = 'flex';
+    setTimeout(() => document.getElementById('passwordInput').focus(), 300);
+  }
+}
+
+// ========================================
+// TAB SWITCHING
+// ========================================
+function switchTab(tab) {
+  currentTab = tab;
+  const tabs = ['learn', 'drive', 'diary', 'records', 'equipment'];
+  document.querySelectorAll('.tab-nav-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', tabs[i] === tab);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+  document.getElementById('tab-' + tab).style.display = 'block';
+
+  if (tab === 'drive') {
+    setupDriveTab();
+    updateGlobalAlertBadge();
+    // 운행기록 테이블 초기화
+    const dlm = document.getElementById('driveLogMonth');
+    if (dlm && !dlm.value) {
+      const now = new Date();
+      dlm.value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+    }
+    renderDriveLogTable();
+  }
+  if (tab === 'diary') {
+    populateVehicleSelect();
+    document.getElementById('dyDate').value = new Date().toISOString().split('T')[0];
+  }
+  if (tab === 'records') {
+    renderMyRecords();
+  }
+  if (tab === 'equipment') {
+    populateDriverEquipVehicle();
+    renderDriverEquipment();
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// 소모품 학습 서브탭 전환
+function switchLearnSub(sub) {
+  currentLearnSub = sub;
+  const subs = ['principle', 'cycle', 'chemical'];
+  // 서브탭 내 record-toggle-btn 업데이트
+  const learnPanel = document.getElementById('tab-learn');
+  learnPanel.querySelectorAll('.record-toggle-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', subs[i] === sub);
+  });
+  document.querySelectorAll('.learn-sub').forEach(p => p.style.display = 'none');
+  document.getElementById('learn-' + sub).style.display = 'block';
+}
+
+// ========================================
+// ROADMAP TOGGLE
+// ========================================
+function toggleRoadmap() {
+  const body = document.getElementById('roadmapBody');
+  const toggle = document.getElementById('roadmapToggle');
+  if (!body || !toggle) return;
+  const isOpen = body.classList.toggle('open');
+  toggle.classList.toggle('open', isOpen);
+  try { localStorage.setItem('roadmapOpen', isOpen ? '1' : '0'); } catch(e) {}
+}
+
+function initRoadmap() {
+  try {
+    const saved = localStorage.getItem('roadmapOpen');
+    // 기본값: 첫 방문 시 접힌 상태
+    if (saved === '1') {
+      const body = document.getElementById('roadmapBody');
+      const toggle = document.getElementById('roadmapToggle');
+      if (body) body.classList.add('open');
+      if (toggle) toggle.classList.add('open');
+    }
+  } catch(e) {}
+}
+
+// ========================================
+// DATA LOADING
+// ========================================
+async function loadData() {
+  try {
+    // 차량 데이터
+    const fbVD = await fbLoad('vehicle-data', 'all');
+    if (fbVD && fbVD.data) vehicleData = JSON.parse(fbVD.data);
+    else {
+      const ls = localStorage.getItem('vehicleData');
+      if (ls) vehicleData = JSON.parse(ls);
+    }
+
+    // 운행기록
+    const fbDL = await fbLoad('vehicle-driving-log', 'all');
+    if (fbDL && fbDL.data) vehicleDrivingLog = JSON.parse(fbDL.data);
+    else {
+      const ls = localStorage.getItem('vehicleDrivingLog');
+      if (ls) vehicleDrivingLog = JSON.parse(ls);
+    }
+
+    // 정비일지
+    const fbDR = await fbLoad('vehicle-diary', 'all');
+    if (fbDR && fbDR.data) vehicleDiary = JSON.parse(fbDR.data);
+    else {
+      const ls = localStorage.getItem('vehicleDiary');
+      if (ls) vehicleDiary = JSON.parse(ls);
+    }
+
+    // 장비/용품
+    const fbEQ = await fbLoadAll('vehicle-equipment');
+    if (fbEQ && Object.keys(fbEQ).length > 0) { vehicleEquipment = fbEQ; try { localStorage.setItem('vehicleEquipment', JSON.stringify(vehicleEquipment)); } catch(e2){} }
+    else { const ls = localStorage.getItem('vehicleEquipment'); if(ls) vehicleEquipment = JSON.parse(ls); }
+
+    // 보험/검사 데이터
+    const fbIN = await fbLoad('vehicle-insurance', 'all');
+    if (fbIN && fbIN.data) { vehicleInsurance = JSON.parse(fbIN.data); try { localStorage.setItem('vehicleInsurance', fbIN.data); } catch(e2){} }
+    else { const ls = localStorage.getItem('vehicleInsurance'); if(ls) vehicleInsurance = JSON.parse(ls); }
+  } catch(e) {
+    console.error('Load error:', e);
+    const ls1 = localStorage.getItem('vehicleData'); if(ls1) vehicleData = JSON.parse(ls1);
+    const ls2 = localStorage.getItem('vehicleDrivingLog'); if(ls2) vehicleDrivingLog = JSON.parse(ls2);
+    const ls3 = localStorage.getItem('vehicleDiary'); if(ls3) vehicleDiary = JSON.parse(ls3);
+    const ls4 = localStorage.getItem('vehicleEquipment'); if(ls4) vehicleEquipment = JSON.parse(ls4);
+    const ls5 = localStorage.getItem('vehicleInsurance'); if(ls5) vehicleInsurance = JSON.parse(ls5);
+  }
+}
+
+async function saveDrivingLog() {
+  try {
+    localStorage.setItem('vehicleDrivingLog', JSON.stringify(vehicleDrivingLog));
+    await fbSave('vehicle-driving-log', 'all', { data: JSON.stringify(vehicleDrivingLog) });
+  } catch(e) { console.error('Save driving log error:', e); }
+}
+
+async function saveDiaryData() {
+  try {
+    localStorage.setItem('vehicleDiary', JSON.stringify(vehicleDiary));
+    await fbSave('vehicle-diary', 'all', { data: JSON.stringify(vehicleDiary) });
+  } catch(e) { console.error('Save diary error:', e); }
+}
+
+// ========================================
+// 🚗 운행기록 - 직원별 배정 차량 로직
+// ========================================
+function getMyAssignedVehicles() {
+  // 차량데이터에서 driver가 현재 사용자인 차량 + 공용 차량 포함
+  if (!userName) return [];
+  const INACTIVE = ['운행종료','폐차','반납','대차'];
+  return Object.entries(vehicleData)
+    .filter(([id, v]) => !INACTIVE.includes(v.status) && (v.driver === userName || v.status === '공용'))
+    .sort((a, b) => {
+      // 내 차량 먼저, 공용 차량 뒤에
+      const aIsShared = a[1].status === '공용' ? 1 : 0;
+      const bIsShared = b[1].status === '공용' ? 1 : 0;
+      if (aIsShared !== bIsShared) return aIsShared - bIsShared;
+      return (a[1].vehicleNo || '').localeCompare(b[1].vehicleNo || '');
+    });
+}
+
+function setupDriveTab() {
+  const myVehicles = getMyAssignedVehicles();
+  const infoArea = document.getElementById('myVehicleInfo');
+  const formPanel = document.getElementById('driveFormPanel');
+  const noPanel = document.getElementById('noVehiclePanel');
+  const selectGroup = document.getElementById('vehicleSelectGroup');
+  const vehicleInfoEl = document.getElementById('selectedVehicleInfo');
+
+  if (myVehicles.length === 0) {
+    // 배정 차량 없음
+    infoArea.innerHTML = '';
+    formPanel.style.display = 'none';
+    noPanel.style.display = 'block';
+    selectedVehicleId = null;
+    return;
+  }
+
+  noPanel.style.display = 'none';
+  formPanel.style.display = 'block';
+
+  const myOwn = myVehicles.filter(([id, v]) => v.status !== '공용');
+  const shared = myVehicles.filter(([id, v]) => v.status === '공용');
+
+  if (myOwn.length === 1 && shared.length === 0) {
+    // 차량 1대 배정, 공용 없음 - 자동 선택
+    const [vid, v] = myOwn[0];
+    selectedVehicleId = vid;
+    selectGroup.style.display = 'none';
+
+    const statusCls = v.status === '운행중' ? 'vs-active' : v.status === '정비중' ? 'vs-repair' : 'vs-idle';
+    infoArea.innerHTML = `<div class="my-vehicle-banner">
+      <div class="my-vehicle-icon">🚗</div>
+      <div class="my-vehicle-info">
+        <div class="my-vehicle-no">${v.vehicleNo || '-'}</div>
+        <div class="my-vehicle-name">${v.vehicleName || ''}</div>
+      </div>
+      <div class="my-vehicle-status ${statusCls}">${v.status || '운행중'}</div>
+    </div>`;
+
+    vehicleInfoEl.style.display = 'none';
+  } else {
+    // 여러 대 또는 공용 포함 - 선택 드롭다운 표시
+    selectGroup.style.display = 'block';
+    const sel = document.getElementById('driveVehicleSelect');
+    let opts = '';
+    if (myOwn.length > 0) {
+      opts += '<optgroup label="🚗 내 배정 차량">';
+      opts += myOwn.map(([id, v]) => `<option value="${id}">${v.vehicleNo} (${v.vehicleName})</option>`).join('');
+      opts += '</optgroup>';
+    }
+    if (shared.length > 0) {
+      opts += '<optgroup label="🏢 공용 차량">';
+      opts += shared.map(([id, v]) => `<option value="${id}">[공용] ${v.vehicleNo} (${v.vehicleName})</option>`).join('');
+      opts += '</optgroup>';
+    }
+    sel.innerHTML = opts;
+
+    // 첫 번째 차량 자동 선택
+    selectedVehicleId = myVehicles[0][0];
+    vehicleInfoEl.style.display = 'none';
+
+    infoArea.innerHTML = '';
+  }
+
+  // 마지막 도착 km를 출발 km로 자동 입력
+  autoFillLastKm();
+
+  // 날짜 & 빠른버튼 세팅
+  document.getElementById('inputDate').value = new Date().toISOString().split('T')[0];
+  renderQuickButtons();
+  renderTodayLogs();
+}
+
+function onDriveVehicleChange() {
+  const sel = document.getElementById('driveVehicleSelect');
+  selectedVehicleId = sel.value;
+  autoFillLastKm();
+  renderTodayLogs();
+}
+
+function autoFillLastKm() {
+  if (!selectedVehicleId) return;
+  const logs = vehicleDrivingLog[selectedVehicleId] || [];
+  if (logs.length > 0) {
+    const lastLog = [...logs].sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+    if (lastLog.endKm) document.getElementById('inputStartKm').value = fmt(lastLog.endKm);
+    else document.getElementById('inputStartKm').value = '';
+  } else {
+    document.getElementById('inputStartKm').value = '';
+  }
+}
+
+// ========================================
+// 🚗 운행기록 - 빠른 입력 버튼
+// ========================================
+function renderQuickButtons() {
+  const places = [...new Set([...recentPlaces, ...defaultPlaces])].slice(0, 6);
+  const purposes = [...new Set([...recentPurposes, ...defaultPurposes])].slice(0, 6);
+
+  document.getElementById('quickFrom').innerHTML = places.map(p =>
+    `<button class="quick-btn" onclick="document.getElementById('inputFrom').value='${p}'">${p}</button>`
+  ).join('');
+  document.getElementById('quickTo').innerHTML = places.map(p =>
+    `<button class="quick-btn" onclick="document.getElementById('inputTo').value='${p}'">${p}</button>`
+  ).join('');
+  document.getElementById('quickPurpose').innerHTML = purposes.map(p =>
+    `<button class="quick-btn" onclick="document.getElementById('inputPurpose').value='${p}'">${p}</button>`
+  ).join('');
+}
+
+function saveRecentPlace(place) {
+  if (!place) return;
+  recentPlaces = [place, ...recentPlaces.filter(p => p !== place)].slice(0, 10);
+  localStorage.setItem('recentPlaces', JSON.stringify(recentPlaces));
+}
+function saveRecentPurpose(purpose) {
+  if (!purpose) return;
+  recentPurposes = [purpose, ...recentPurposes.filter(p => p !== purpose)].slice(0, 10);
+  localStorage.setItem('recentPurposes', JSON.stringify(recentPurposes));
+}
+
+// ========================================
+// 🚗 운행기록 - km 계산
+// ========================================
+document.addEventListener('input', function(e) {
+  if (e.target.id === 'inputStartKm' || e.target.id === 'inputEndKm') {
+    const s = Number((document.getElementById('inputStartKm').value || '').replace(/,/g, '')) || 0;
+    const end = Number((document.getElementById('inputEndKm').value || '').replace(/,/g, '')) || 0;
+    const dist = end > s ? end - s : 0;
+    const el = document.getElementById('kmResult');
+    if (s > 0 || end > 0) {
+      el.style.display = 'block';
+      el.textContent = `주행거리: ${fmt(dist)} km`;
+    } else {
+      el.style.display = 'none';
+    }
+  }
+});
+
+// ========================================
+// 🚗 운행기록 - 저장
+// ========================================
+async function saveDriveLog() {
+  if (!selectedVehicleId) { showToast('차량을 선택해주세요', 'error'); return; }
+  if (!userName) { changeUser(); return; }
+
+  const date = document.getElementById('inputDate').value;
+  if (!date) { showToast('날짜를 입력해주세요', 'error'); return; }
+
+  const from = document.getElementById('inputFrom').value.trim();
+  const to = document.getElementById('inputTo').value.trim();
+  const purpose = document.getElementById('inputPurpose').value.trim();
+  const startKm = Number((document.getElementById('inputStartKm').value || '').replace(/,/g, '')) || 0;
+  const endKm = Number((document.getElementById('inputEndKm').value || '').replace(/,/g, '')) || 0;
+  const distance = endKm > startKm ? endKm - startKm : 0;
+  const fuelCost = Number((document.getElementById('inputFuelCost').value || '').replace(/,/g, '')) || 0;
+  const memo = document.getElementById('inputMemo').value.trim();
+
+  const log = {
+    date, driver: userName, departure: from, destination: to,
+    purpose, startKm, endKm, distance, fuelCost, memo
+  };
+
+  if (!vehicleDrivingLog[selectedVehicleId]) vehicleDrivingLog[selectedVehicleId] = [];
+  vehicleDrivingLog[selectedVehicleId].push(log);
+
+  await saveDrivingLog();
+
+  saveRecentPlace(from);
+  saveRecentPlace(to);
+  saveRecentPurpose(purpose);
+
+  showToast('운행기록 저장 완료!');
+  clearDriveForm();
+
+  // 마지막 도착 km를 다음 출발 km로 자동 입력
+  autoFillLastKm();
+  document.getElementById('inputDate').value = new Date().toISOString().split('T')[0];
+
+  renderTodayLogs();
+  renderDriveLogTable();
+  checkOilAlerts(); // 새 km 입력 시 알림 재체크
+
+  // 통합 알림 업데이트 및 경고 팝업
+  updateGlobalAlertBadge();
+  const postSaveAlerts = collectAllAlerts();
+  if (postSaveAlerts.length > 0) {
+    setTimeout(() => showAlertPopup(), 500);
+  }
+}
+
+function clearDriveForm() {
+  ['inputFrom','inputTo','inputPurpose','inputStartKm','inputEndKm','inputFuelCost','inputMemo'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const kmR = document.getElementById('kmResult');
+  if (kmR) kmR.style.display = 'none';
+}
+
+// ========================================
+// 🚗 운행기록 - 오늘의 기록
+// ========================================
+function renderTodayLogs() {
+  const today = new Date().toISOString().split('T')[0];
+  const section = document.getElementById('todaySection');
+  let logs = [];
+
+  // 배정된 차량의 기록만 표시 (내가 작성한 것)
+  const myVehicles = getMyAssignedVehicles();
+  const myVids = new Set(myVehicles.map(([id]) => id));
+
+  Object.entries(vehicleDrivingLog).forEach(([vid, items]) => {
+    if (!Array.isArray(items)) return;
+    if (!myVids.has(vid)) return; // 배정된 차량만 표시
+    items.forEach((log, idx) => {
+      if (log.date === today && log.driver === userName) {
+        logs.push({ ...log, _vid: vid, _idx: idx });
+      }
+    });
+  });
+
+  logs.sort((a, b) => (b._idx || 0) - (a._idx || 0));
+
+  if (logs.length === 0 && userName) {
+    section.innerHTML = `
+      <div class="section-title" style="margin-top:0.75rem;"><span>📋 오늘의 운행기록</span></div>
+      <div class="empty-state"><div class="empty-icon">📝</div><div class="empty-text">오늘 운행기록이 없습니다.<br>위 폼에서 기록을 입력하세요!</div></div>`;
+    return;
+  }
+  if (!userName) { section.innerHTML = ''; return; }
+
+  section.innerHTML = `
+    <div class="section-title" style="margin-top:0.75rem;">
+      <span>📋 오늘의 운행기록</span>
+      <span class="section-count">${logs.length}건</span>
+    </div>
+    <div class="card">
+      <div class="log-list">
+        ${logs.map(l => {
+          const v = vehicleData[l._vid];
+          const vNo = v ? v.vehicleNo : '';
+          return `<div class="log-list-item">
+            <div class="log-list-time">${vNo}</div>
+            <div class="log-list-route">
+              <div class="log-list-route-main">${l.departure || '-'} → ${l.destination || '-'}</div>
+              <div class="log-list-route-sub">
+                <span>${l.purpose || '-'}</span>
+                ${l.fuelCost > 0 ? `<span>⛽${fmt(l.fuelCost)}원</span>` : ''}
+              </div>
+            </div>
+            <div class="log-list-km">${fmt(l.distance)}km</div>
+            <button class="log-list-delete" onclick="deleteDriveLog('${l._vid}',${l._idx})" title="삭제">✕</button>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+async function deleteDriveLog(vid, idx) {
+  if (!confirm('이 운행기록을 삭제하시겠습니까?')) return;
+  vehicleDrivingLog[vid].splice(idx, 1);
+  await saveDrivingLog();
+  showToast('삭제되었습니다.');
+  renderTodayLogs();
+}
+
+// ========================================
+// 📋 운행기록 테이블뷰
+// ========================================
+function renderDriveLogTable() {
+  const tbody = document.getElementById('driveLogTableBody');
+  if (!tbody) return;
+  const monthInput = document.getElementById('driveLogMonth');
+  const month = monthInput ? monthInput.value : '';
+  const myVehicles = getMyAssignedVehicles();
+  const myVids = new Set(myVehicles.map(([id]) => id));
+
+  let logs = [];
+  Object.entries(vehicleDrivingLog).forEach(([vid, items]) => {
+    if (!Array.isArray(items)) return;
+    if (!myVids.has(vid)) return;
+    items.forEach((log, idx) => {
+      if (log.driver === userName) {
+        if (!month || (log.date && log.date.startsWith(month))) {
+          logs.push({ ...log, _vid: vid, _idx: idx });
+        }
+      }
+    });
+  });
+
+  logs.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+  if (logs.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--gray-400);padding:1.5rem;">운행기록이 없습니다.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = logs.map(l => {
+    const dist = (l.endKm && l.startKm) ? (Number(String(l.endKm).replace(/,/g,'')) - Number(String(l.startKm).replace(/,/g,''))) : '-';
+    return `<tr>
+      <td>${l.date || '-'}</td>
+      <td>${l.departure || '-'}</td>
+      <td>${l.destination || '-'}</td>
+      <td>${l.purpose || '-'}</td>
+      <td style="text-align:right;">${l.startKm || '-'}</td>
+      <td style="text-align:right;">${l.endKm || '-'}</td>
+      <td style="text-align:right;font-weight:600;">${dist !== '-' ? dist.toLocaleString() + ' km' : '-'}</td>
+      <td style="text-align:right;">${l.fuelCost ? Number(String(l.fuelCost).replace(/,/g,'')).toLocaleString() + '원' : '-'}</td>
+      <td>${l.memo || '-'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function buildOfficialDriveLogSheet(logs, vInfo, year) {
+  const NC = 17;
+  const thin = {style:'thin',color:{rgb:'AAAAAA'}};
+  const med  = {style:'medium',color:{rgb:'555555'}};
+  const ba = {top:thin,bottom:thin,left:thin,right:thin};
+  const bm = {top:med,bottom:med,left:med,right:med};
+  const W = vInfo||{};
+  const d = [];
+  d.push(['【업무용승용차 운행기록부에 관한 별지 서식】<2019.4.1. 개정>',...Array(NC-1).fill('')]);
+  d.push(['과세기간',`${year}.01.01`,'','','업무용승용차 운행기록부','','','','','','상 호 명','','㈜넷폼알앤디','','','','']);
+  d.push(['','～','','','','','','','','','사업자등록번호','','403-81-84528','','','','']);
+  d.push(['',`${year}.12.31`,'','','','','','','','','','','','','','','']);
+  d.push(Array(NC).fill(''));
+  d.push(['1. 기본정보',...Array(NC-1).fill('')]);
+  d.push(['①차 종','','','','','②자동차등록번호','','','','','','','','','','','']);
+  d.push([W.vehicleName||'','','','','',W.vehicleNo||'','','','','','','','','','','','']);
+  d.push(Array(NC).fill(''));
+  d.push(Array(NC).fill(''));
+  d.push(['2. 업무용 사용비율 계산',...Array(NC-1).fill('')]);
+  d.push(['③사용','④사용자','','','','운 행 내 역','','','','','⑧출·퇴근용\n(㎞)','','⑨일반 업무용\n(㎞)','','⑩비 고','','']);
+  d.push(['일 자','부 서','','성 명','','⑤주행 전','','⑥주행 후','','⑦주행거리\n(㎞)','⑧출·퇴근용\n(㎞)','','⑨일반업무용\n(㎞)','','⑩비 고','','']);
+  d.push(['','','','','','계기판의 거리(㎞)','','계기판의 거리(㎞)','','','','','','','','','']);
+  const HDR = d.length;
+  const total = Math.max(logs.length, 30);
+  for (let i=0;i<total;i++) {
+    const l=logs[i]||{};
+    d.push([l.date||'','','',l.driver||'','',l.startKm?Number(String(l.startKm).replace(/,/g,'')):'',' ',l.endKm?Number(String(l.endKm).replace(/,/g,'')):'',' ','','','','','', (l.purpose||'')+(l.departure?' '+l.departure:'')+(l.destination?'→'+l.destination:''),'',l.memo||'']);
+  }
+  d.push(Array(NC).fill(''));
+  const sumLblR=d.length;
+  d.push(['','','','','','⑪과세기간 총주행\n거리(㎞)','','','','','⑫과세기간 업무용\n사용거리(㎞)','','','','⑬업무사용비율\n(⑫/⑪)','','']);
+  const sumValR=d.length;
+  d.push(Array(NC).fill(''));
+  const ws=XLSX.utils.aoa_to_sheet(d);
+  const dr1=HDR+1,drN=HDR+total;
+  for (let i=0;i<total;i++) {
+    const rn=HDR+i+1;
+    ws[`J${rn}`]={t:'n',f:`IF(AND(F${rn}<>"",H${rn}<>""),H${rn}-F${rn},"")`};
+    ws[`M${rn}`]={t:'n',f:`IF(J${rn}<>"",J${rn}-IF(K${rn}="",0,K${rn}),"")`};
+  }
+  const svR=sumValR+1;
+  ws[`J${svR}`]={t:'n',f:`SUM(J${dr1}:J${drN})`};
+  ws[`K${svR}`]={t:'n',f:`SUM(K${dr1}:K${drN})`};
+  ws[`M${svR}`]={t:'n',f:`SUM(M${dr1}:M${drN})`};
+  ws[`O${svR}`]={t:'n',f:`IFERROR(TEXT(M${svR}/J${svR},"0.0%"),"")`};
+  ws['!cols']=[{wch:10},{wch:8},{wch:2},{wch:8},{wch:2},{wch:9},{wch:2},{wch:9},{wch:2},{wch:9},{wch:9},{wch:2},{wch:9},{wch:2},{wch:12},{wch:2},{wch:6}];
+  ws['!merges']=[
+    {s:{r:0,c:0},e:{r:0,c:NC-1}},
+    {s:{r:1,c:0},e:{r:3,c:0}},{s:{r:1,c:1},e:{r:1,c:3}},{s:{r:2,c:1},e:{r:2,c:3}},{s:{r:3,c:1},e:{r:3,c:3}},
+    {s:{r:1,c:4},e:{r:3,c:9}},
+    {s:{r:1,c:10},e:{r:1,c:11}},{s:{r:1,c:12},e:{r:1,c:NC-1}},
+    {s:{r:2,c:10},e:{r:2,c:11}},{s:{r:2,c:12},e:{r:2,c:NC-1}},
+    {s:{r:3,c:10},e:{r:3,c:NC-1}},
+    {s:{r:5,c:0},e:{r:5,c:NC-1}},
+    {s:{r:6,c:0},e:{r:6,c:4}},{s:{r:6,c:5},e:{r:6,c:NC-1}},
+    {s:{r:7,c:0},e:{r:7,c:4}},{s:{r:7,c:5},e:{r:7,c:NC-1}},
+    {s:{r:10,c:0},e:{r:10,c:NC-1}},
+    {s:{r:11,c:0},e:{r:13,c:0}},{s:{r:11,c:1},e:{r:11,c:4}},
+    {s:{r:11,c:5},e:{r:11,c:9}},{s:{r:11,c:10},e:{r:11,c:11}},{s:{r:11,c:12},e:{r:11,c:13}},{s:{r:11,c:14},e:{r:11,c:NC-1}},
+    {s:{r:12,c:1},e:{r:12,c:2}},{s:{r:12,c:3},e:{r:12,c:4}},{s:{r:12,c:5},e:{r:12,c:6}},{s:{r:12,c:7},e:{r:12,c:8}},
+    {s:{r:12,c:10},e:{r:12,c:11}},{s:{r:12,c:12},e:{r:12,c:13}},{s:{r:12,c:14},e:{r:12,c:NC-1}},
+    {s:{r:13,c:5},e:{r:13,c:6}},{s:{r:13,c:7},e:{r:13,c:8}},{s:{r:13,c:10},e:{r:13,c:11}},{s:{r:13,c:12},e:{r:13,c:13}},{s:{r:13,c:14},e:{r:13,c:NC-1}},
+    {s:{r:sumLblR,c:5},e:{r:sumLblR,c:9}},{s:{r:sumLblR,c:10},e:{r:sumLblR,c:13}},{s:{r:sumLblR,c:14},e:{r:sumLblR,c:NC-1}},
+    {s:{r:sumValR,c:5},e:{r:sumValR,c:9}},{s:{r:sumValR,c:10},e:{r:sumValR,c:13}},{s:{r:sumValR,c:14},e:{r:sumValR,c:NC-1}},
+  ];
+  const rng=XLSX.utils.decode_range(ws['!ref']);
+  for (let R=0;R<=rng.e.r;R++) {
+    for (let C=0;C<=rng.e.c;C++) {
+      const addr=XLSX.utils.encode_cell({r:R,c:C});
+      if (!ws[addr]) ws[addr]={v:'',t:'s'};
+      const cell=ws[addr];
+      if (R===0) { cell.s={font:{bold:true,sz:12,name:'맑은 고딕',color:{rgb:'333333'}},alignment:{horizontal:'center',vertical:'center'},border:bm}; }
+      else if (R>=1&&R<=3) {
+        const isLbl=(C===0||C===10);
+        cell.s={font:{bold:isLbl,sz:9,name:'맑은 고딕'},fill:{fgColor:{rgb:isLbl?'E8EEF7':'FFFFFF'}},border:ba,alignment:{horizontal:'center',vertical:'center',wrapText:true}};
+        if (R===1&&C>=4&&C<=9) cell.s={font:{bold:true,sz:14,name:'맑은 고딕'},alignment:{horizontal:'center',vertical:'center'}};
+      } else if (R===5) { cell.s={font:{bold:true,sz:10,name:'맑은 고딕'},border:bm,alignment:{vertical:'center'}}; }
+      else if (R===6||R===7) { cell.s={font:{bold:R===6,sz:10,name:'맑은 고딕'},fill:{fgColor:{rgb:R===6?'E8EEF7':'FFFFFF'}},border:ba,alignment:{horizontal:'center',vertical:'center'}}; }
+      else if (R===10) { cell.s={font:{bold:true,sz:10,name:'맑은 고딕'},border:bm,alignment:{vertical:'center'}}; }
+      else if (R>=11&&R<=13) { cell.s={font:{bold:true,sz:9,name:'맑은 고딕',color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'2D5FA3'}},border:bm,alignment:{horizontal:'center',vertical:'center',wrapText:true}}; }
+      else if (R===sumLblR) { cell.s={font:{bold:true,sz:9,name:'맑은 고딕'},fill:{fgColor:{rgb:'D9E4F5'}},border:ba,alignment:{horizontal:'center',vertical:'center',wrapText:true}}; }
+      else if (R===sumValR) { cell.s={font:{bold:true,sz:10,name:'맑은 고딕'},fill:{fgColor:{rgb:'FFF3CD'}},border:bm,alignment:{horizontal:'center',vertical:'center'}}; if(C===9||C===13) cell.z='#,##0'; }
+      else if (R>=HDR&&R<HDR+total) {
+        const even=(R%2===0);
+        cell.s={font:{sz:9,name:'맑은 고딕'},fill:{fgColor:{rgb:even?'F5F8FF':'FFFFFF'}},border:ba,alignment:{horizontal:(C===5||C===7||C===9||C===10||C===12)?'right':(C===14||C===16)?'left':'center',vertical:'center'}};
+        if (C===5||C===7||C===9||C===10||C===12) cell.z='#,##0';
+      }
+    }
+  }
+  return ws;
+}
+
+function exportDriveLogExcel() {
+  const monthInput = document.getElementById('driveLogMonth');
+  const month = monthInput ? monthInput.value : '';
+  const myVehicles = getMyAssignedVehicles();
+  const myVids = new Set(myVehicles.map(([id]) => id));
+
+  let logs = [];
+  Object.entries(vehicleDrivingLog).forEach(([vid, items]) => {
+    if (!Array.isArray(items)) return;
+    if (!myVids.has(vid)) return;
+    items.forEach(log => {
+      if (log.driver === userName) {
+        if (!month || (log.date && log.date.startsWith(month))) {
+          logs.push({ ...log, _vid: vid });
+        }
+      }
+    });
+  });
+  logs.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+  const today = new Date().toISOString().split('T')[0];
+  const selVid2 = selectedVehicleId || (myVehicles.length > 0 ? myVehicles[0][0] : '');
+  const vInfo2 = selVid2 && vehicleData[selVid2] ? vehicleData[selVid2] : (myVehicles.length > 0 ? myVehicles[0][1] : {});
+  const year2 = month ? month.split('-')[0] : new Date().getFullYear();
+
+  const wb = XLSX.utils.book_new();
+  const ws = buildOfficialDriveLogSheet(logs, vInfo2, year2);
+  XLSX.utils.book_append_sheet(wb, ws, '운행기록부');
+  XLSX.writeFile(wb, `업무용승용차운행기록부_${vInfo2.vehicleNo||userName}_${today}.xlsx`);
+  showToast('운행기록부가 다운로드되었습니다.');
+}
+
+function importDriveLogExcel(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const myVehicles = getMyAssignedVehicles();
+  if (myVehicles.length === 0) { showToast('배정된 차량이 없습니다.', 'error'); return; }
+  const vid = myVehicles[0][0]; // 첫 번째 배정 차량에 저장
+
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+      function parseD(val) {
+        if (!val) return '';
+        if (typeof val === 'number') { const d = new Date((val - 25569) * 86400 * 1000); return d.toISOString().split('T')[0]; }
+        return String(val).trim();
+      }
+      if (!vehicleDrivingLog[vid]) vehicleDrivingLog[vid] = [];
+      let count = 0;
+      // 헤더: 날짜, 출발지, 도착지, 목적, 출발km, 도착km, 주행거리(계산값-스킵), 주유비, 비고
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r[0]) continue;
+        vehicleDrivingLog[vid].push({
+          date: parseD(r[0]),
+          departure: String(r[1] || ''),
+          destination: String(r[2] || ''),
+          purpose: String(r[3] || ''),
+          startKm: String(r[4] || ''),
+          endKm: String(r[5] || ''),
+          fuelCost: r[7] ? String(r[7]) : '',   // r[6]=주행거리(스킵), r[7]=주유비
+          memo: String(r[8] || ''),
+          driver: userName,
+          createdAt: new Date().toISOString()
+        });
+        count++;
+      }
+      if (count > 0) {
+        await saveDrivingLog();
+        renderDriveLogTable();
+        renderTodayLogs();
+        showToast(`${count}건의 운행기록이 업로드되었습니다.`);
+      } else {
+        showToast('업로드할 데이터가 없습니다.', 'error');
+      }
+    } catch(err) { showToast('파일 읽기 오류: ' + err.message, 'error'); }
+  };
+  reader.readAsArrayBuffer(file);
+  event.target.value = '';
+}
+
+// ========================================
+// ✍️ 정비일지 - 차량 셀렉트 채우기
+// ========================================
+function populateVehicleSelect() {
+  const sel = document.getElementById('dyVehicle');
+  const val = sel.value;
+  const banner = document.getElementById('diaryVehicleBanner');
+  const selectGroup = document.getElementById('diaryVehicleSelectGroup');
+
+  // 배정된 차량만 표시
+  const myVehicles = getMyAssignedVehicles();
+
+  if (myVehicles.length === 0) {
+    sel.innerHTML = '<option value="">배정된 차량이 없습니다</option>';
+    if (banner) banner.innerHTML = '';
+    if (selectGroup) selectGroup.style.display = 'block';
+    return;
+  }
+
+  const myOwn2 = myVehicles.filter(([id, v]) => v.status !== '공용');
+  const shared2 = myVehicles.filter(([id, v]) => v.status === '공용');
+
+  if (myOwn2.length === 1 && shared2.length === 0) {
+    // 1대만 배정, 공용 없음 → 자동 선택 + 배너 표시
+    const [id, v] = myOwn2[0];
+    sel.innerHTML = `<option value="${id}">${v.vehicleNo} (${v.vehicleName})</option>`;
+    sel.value = id;
+    if (selectGroup) selectGroup.style.display = 'none';
+    if (banner) {
+      banner.innerHTML = `<div class="my-vehicle-banner" style="margin-bottom:0.75rem;">
+        <div class="my-vehicle-icon">🚗</div>
+        <div class="my-vehicle-info">
+          <div class="my-vehicle-no">${v.vehicleNo || '-'}</div>
+          <div class="my-vehicle-name">${v.vehicleName || ''}</div>
+        </div>
+        <div class="my-vehicle-status vs-active">${v.status || '운행중'}</div>
+      </div>`;
+    }
+  } else {
+    // 여러 대 또는 공용 포함 → 드롭다운 표시
+    if (banner) banner.innerHTML = '';
+    if (selectGroup) selectGroup.style.display = 'block';
+    let opts2 = '<option value="">-- 차량을 선택하세요 --</option>';
+    if (myOwn2.length > 0) {
+      opts2 += '<optgroup label="🚗 내 배정 차량">';
+      myOwn2.forEach(([id, v]) => { opts2 += `<option value="${id}">${v.vehicleNo} (${v.vehicleName})</option>`; });
+      opts2 += '</optgroup>';
+    }
+    if (shared2.length > 0) {
+      opts2 += '<optgroup label="🏢 공용 차량">';
+      shared2.forEach(([id, v]) => { opts2 += `<option value="${id}">[공용] ${v.vehicleNo} (${v.vehicleName})</option>`; });
+      opts2 += '</optgroup>';
+    }
+    sel.innerHTML = opts2;
+    if (val) sel.value = val;
+  }
+}
+
+function getVehicleLabel(vid) {
+  const v = vehicleData[vid];
+  return v ? `${v.vehicleNo} (${v.vehicleName})` : vid;
+}
+
+// ========================================
+// ✍️ 정비일지 - 폼 관리
+// ========================================
+// 정비구분 선택 시 해당 케미컬 예시 표시
+function showCategoryHint() {
+  const cat = document.getElementById('dyCategory').value;
+  const hints = {
+    '오일 및 액체류 교체': '예: 엔진오일, 브레이크액, 냉각수(부동액), 미션오일',
+    '세정 및 플러싱': '예: 엔진 플러싱액, 스로틀 바디 클리너, 브레이크 클리너',
+    '첨가제 및 보호제': '예: 연료 첨가제, 누유 방지제, 부스터',
+    '구리스 및 윤활제': '예: 구리스(Grease), 침투성 윤활제(WD-40 등)',
+    '일상점검': '예: 타이어 공기압, 등화장치, 외관점검, 와이퍼 등',
+    '수리': '예: 엔진 고장수리, 사고수리, 부품 교체 등',
+    '세차': '예: 외부세차, 실내세차, 왁스 등',
+    '기타': ''
+  };
+  document.getElementById('categoryHint').textContent = hints[cat] || '';
+}
+
+function resetDiaryForm() {
+  document.getElementById('editIdx').value = '-1';
+  document.getElementById('editVid').value = '';
+  document.getElementById('dyDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('dyCategory').value = '오일 및 액체류 교체';
+  document.getElementById('dyKm').value = '';
+  document.getElementById('dyCost').value = '';
+  document.getElementById('dyDesc').value = '';
+  document.getElementById('saveBtn').textContent = '📝 정비일지 저장';
+  // 차량 자동배정 갱신
+  populateVehicleSelect();
+  showCategoryHint();
+}
+
+async function saveDiary() {
+  if (!userName) {
+    showToast('먼저 이름을 설정해주세요.', 'error');
+    changeUser();
+    return;
+  }
+
+  const vid = document.getElementById('dyVehicle').value;
+  const date = document.getElementById('dyDate').value;
+  const desc = document.getElementById('dyDesc').value.trim();
+
+  if (!vid) { showToast('차량을 선택해주세요.', 'error'); return; }
+  if (!date) { showToast('정비완료일을 입력해주세요.', 'error'); return; }
+  if (!desc) { showToast('정비 내용을 입력해주세요.', 'error'); return; }
+
+  const costRaw = (document.getElementById('dyCost').value || '').replace(/,/g, '');
+  const diary = {
+    date,
+    writer: userName,
+    category: document.getElementById('dyCategory').value,
+    km: Number((document.getElementById('dyKm').value || '').replace(/,/g, '')) || 0,
+    cost: Number(costRaw) || 0,
+    description: desc,
+    status: '완료',
+    memo: '',
+    createdAt: new Date().toISOString()
+  };
+
+  if (!vehicleDiary[vid]) vehicleDiary[vid] = [];
+
+  const editIdx = Number(document.getElementById('editIdx').value);
+  const editVid = document.getElementById('editVid').value;
+
+  if (editIdx >= 0 && editVid) {
+    vehicleDiary[editVid][editIdx] = diary;
+    showToast('정비일지가 수정되었습니다.');
+  } else {
+    vehicleDiary[vid].push(diary);
+    showToast('정비일지가 저장되었습니다!');
+  }
+
+  await saveDiaryData();
+  resetDiaryForm();
+  checkOilAlerts(); // 정비일지 저장 후 알림 재체크 (교체 기록이면 알림 해제)
+  updateGlobalAlertBadge();
+}
+
+function editDiary(vid, idx) {
+  const d = vehicleDiary[vid][idx];
+  if (!d) return;
+  if (d.writer !== userName) {
+    showToast('본인이 작성한 일지만 수정할 수 있습니다.', 'error');
+    return;
+  }
+
+  switchTab('diary');
+  document.getElementById('editIdx').value = idx;
+  document.getElementById('editVid').value = vid;
+  document.getElementById('dyVehicle').value = vid;
+  document.getElementById('dyDate').value = d.date || '';
+  document.getElementById('dyCategory').value = d.category || '일상점검';
+  document.getElementById('dyKm').value = d.km ? fmt(d.km) : '';
+  document.getElementById('dyCost').value = d.cost ? fmt(d.cost) : '';
+  document.getElementById('dyDesc').value = d.description || '';
+  document.getElementById('saveBtn').textContent = '✏️ 수정 저장';
+}
+
+async function deleteDiary(vid, idx) {
+  const d = vehicleDiary[vid][idx];
+  if (!d) return;
+  if (d.writer !== userName) {
+    showToast('본인이 작성한 일지만 삭제할 수 있습니다.', 'error');
+    return;
+  }
+  if (!confirm('이 정비일지를 삭제하시겠습니까?')) return;
+
+  vehicleDiary[vid].splice(idx, 1);
+  await saveDiaryData();
+  showToast('정비일지가 삭제되었습니다.');
+  renderMyRecords();
+}
+
+// ========================================
+// 📋 내 기록 - 통합 뷰
+// ========================================
+function switchRecordView(view) {
+  currentRecordView = view;
+  const toggleBtns = document.getElementById('recordToggle').querySelectorAll('.record-toggle-btn');
+  toggleBtns.forEach((btn, i) => {
+    btn.classList.toggle('active',
+      (i === 0 && view === 'driving') ||
+      (i === 1 && view === 'diaryList') ||
+      (i === 2 && view === 'stats')
+    );
+  });
+  renderMyRecords();
+}
+
+function renderMyRecords() {
+  const area = document.getElementById('myRecordsArea');
+
+  if (currentRecordView === 'driving') {
+    renderMyDrivingRecords(area);
+  } else if (currentRecordView === 'diaryList') {
+    renderMyDiaryRecords(area);
+  } else if (currentRecordView === 'stats') {
+    renderMyStats(area);
+  }
+}
+
+function renderMyDrivingRecords(area) {
+  let logs = [];
+  Object.entries(vehicleDrivingLog).forEach(([vid, items]) => {
+    if (!Array.isArray(items)) return;
+    items.forEach((log, idx) => {
+      if (log.driver === userName) {
+        logs.push({ ...log, _vid: vid, _idx: idx });
+      }
+    });
+  });
+
+  // 최근순 정렬
+  logs.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b._idx - a._idx));
+
+  if (logs.length === 0) {
+    area.innerHTML = `<div class="card"><div class="card-body">
+      <div class="empty-state">
+        <div class="empty-icon">🚗</div>
+        <div class="empty-text">운행기록이 없습니다.<br>"운행기록" 탭에서 새 기록을 입력해주세요.</div>
+      </div>
+    </div></div>`;
+    return;
+  }
+
+  // 최근 50건만 표시
+  const showLogs = logs.slice(0, 50);
+
+  // 날짜별 그룹핑
+  const grouped = {};
+  showLogs.forEach(l => {
+    const date = l.date || '미정';
+    if (!grouped[date]) grouped[date] = [];
+    grouped[date].push(l);
+  });
+
+  area.innerHTML = `
+    <div style="font-size:0.78rem;color:var(--gray-500);margin-bottom:0.5rem;text-align:right;">
+      총 ${logs.length}건 ${logs.length > 50 ? '(최근 50건 표시)' : ''}
+    </div>
+    ${Object.entries(grouped).map(([date, items]) => `
+      <div class="section-title" style="margin-top:0.5rem;">
+        <span>${date}</span>
+        <span class="section-count">${items.length}건</span>
+      </div>
+      <div class="card" style="margin-bottom:0.5rem;">
+        <div class="log-list">
+          ${items.map(l => {
+            const v = vehicleData[l._vid];
+            const vNo = v ? v.vehicleNo : '';
+            return `<div class="log-list-item">
+              <div class="log-list-time">${vNo}</div>
+              <div class="log-list-route">
+                <div class="log-list-route-main">${l.departure || '-'} → ${l.destination || '-'}</div>
+                <div class="log-list-route-sub">
+                  <span>${l.purpose || '-'}</span>
+                  ${l.fuelCost > 0 ? `<span>⛽${fmt(l.fuelCost)}원</span>` : ''}
+                </div>
+              </div>
+              <div class="log-list-km">${fmt(l.distance)}km</div>
+              <button class="log-list-delete" onclick="deleteDriveLogFromRecords('${l._vid}',${l._idx})" title="삭제">✕</button>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+async function deleteDriveLogFromRecords(vid, idx) {
+  if (!confirm('이 운행기록을 삭제하시겠습니까?')) return;
+  vehicleDrivingLog[vid].splice(idx, 1);
+  await saveDrivingLog();
+  showToast('삭제되었습니다.');
+  renderMyRecords();
+}
+
+function renderMyDiaryRecords(area) {
+  let myDiaries = [];
+  Object.entries(vehicleDiary).forEach(([vid, items]) => {
+    if (!Array.isArray(items)) return;
+    items.forEach((d, idx) => {
+      if (d.writer === userName) {
+        myDiaries.push({ ...d, _vid: vid, _idx: idx });
+      }
+    });
+  });
+
+  myDiaries.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+  if (myDiaries.length === 0) {
+    area.innerHTML = `<div class="card"><div class="card-body">
+      <div class="empty-state">
+        <div class="empty-icon">📝</div>
+        <div class="empty-text">작성한 정비일지가 없습니다.<br>"정비일지" 탭에서 새 일지를 작성해주세요.</div>
+      </div>
+    </div></div>`;
+    return;
+  }
+
+  // 최근 50건만
+  const showDiaries = myDiaries.slice(0, 50);
+
+  // 날짜별 그룹핑
+  const grouped = {};
+  showDiaries.forEach(d => {
+    const date = d.date || '미정';
+    if (!grouped[date]) grouped[date] = [];
+    grouped[date].push(d);
+  });
+
+  area.innerHTML = `
+    <div style="font-size:0.78rem;color:var(--gray-500);margin-bottom:0.5rem;text-align:right;">
+      총 ${myDiaries.length}건 ${myDiaries.length > 50 ? '(최근 50건 표시)' : ''}
+    </div>
+    <div class="card">
+      <div style="overflow-x:auto;">
+        <table style="width:100%;font-size:0.78rem;">
+          <thead>
+            <tr style="background:var(--gray-50);">
+              <th style="padding:0.5rem 0.4rem;text-align:left;white-space:nowrap;">날짜</th>
+              <th style="padding:0.5rem 0.4rem;text-align:left;white-space:nowrap;">차량</th>
+              <th style="padding:0.5rem 0.4rem;text-align:left;white-space:nowrap;">정비구분</th>
+              <th style="padding:0.5rem 0.4rem;text-align:left;">정비내용</th>
+              <th style="padding:0.5rem 0.4rem;text-align:right;white-space:nowrap;">km</th>
+              <th style="padding:0.5rem 0.4rem;text-align:right;white-space:nowrap;">비용</th>
+              <th style="padding:0.5rem 0.4rem;text-align:center;white-space:nowrap;">관리</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${showDiaries.map(d => {
+              const v = vehicleData[d._vid] || {};
+              return `<tr style="border-bottom:1px solid var(--gray-100);">
+                <td style="padding:0.45rem 0.4rem;white-space:nowrap;color:var(--gray-500);">${d.date || '-'}</td>
+                <td style="padding:0.45rem 0.4rem;white-space:nowrap;"><strong>${v.vehicleNo || '-'}</strong></td>
+                <td style="padding:0.45rem 0.4rem;white-space:nowrap;"><span style="display:inline-block;padding:1px 6px;border-radius:6px;font-size:0.7rem;background:var(--purple-light);color:var(--purple);">${d.category || '-'}</span></td>
+                <td style="padding:0.45rem 0.4rem;color:var(--gray-700);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${(d.description||'').replace(/"/g,'&quot;')}">${d.description || '-'}</td>
+                <td style="padding:0.45rem 0.4rem;text-align:right;white-space:nowrap;">${d.km ? fmt(d.km) : '-'}</td>
+                <td style="padding:0.45rem 0.4rem;text-align:right;white-space:nowrap;font-weight:600;">${d.cost ? fmt(d.cost) + '원' : '-'}</td>
+                <td style="padding:0.45rem 0.4rem;text-align:center;white-space:nowrap;">
+                  <button onclick="editDiary('${d._vid}',${d._idx})" style="background:none;border:none;color:var(--primary);cursor:pointer;font-size:0.78rem;padding:0.15rem 0.3rem;" title="수정">✎</button>
+                  <button onclick="deleteDiary('${d._vid}',${d._idx})" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:0.78rem;padding:0.15rem 0.3rem;" title="삭제">✕</button>
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+// ========================================
+// 📊 내 통계
+// ========================================
+function getMyVehicleIds() {
+  // 내가 운전자로 배정된 차량 + 내가 운행기록/정비일지를 작성한 차량
+  const ids = new Set();
+
+  // 차량데이터에서 운전자로 배정된 차량
+  Object.entries(vehicleData).forEach(([vid, v]) => {
+    if (v.driver === userName) ids.add(vid);
+  });
+
+  // 운행기록에서 내가 기록한 차량
+  Object.entries(vehicleDrivingLog).forEach(([vid, items]) => {
+    if (!Array.isArray(items)) return;
+    items.forEach(log => { if (log.driver === userName) ids.add(vid); });
+  });
+
+  // 정비일지에서 내가 작성한 차량
+  Object.entries(vehicleDiary).forEach(([vid, items]) => {
+    if (!Array.isArray(items)) return;
+    items.forEach(d => { if (d.writer === userName) ids.add(vid); });
+  });
+
+  return [...ids];
+}
+
+function getMonthKey(date) {
+  if (!date) return '';
+  return date.substring(0, 7); // "2026-02"
+}
+
+function renderMyStats(area) {
+  if (!userName) {
+    area.innerHTML = `<div class="card"><div class="card-body"><div class="empty-state"><div class="empty-icon">📊</div><div class="empty-text">이름을 먼저 설정해주세요.</div></div></div></div>`;
+    return;
+  }
+
+  const myVids = getMyVehicleIds();
+  const now = new Date();
+  const currentYM = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+
+  // ===== ① 이번달 요약 통계 =====
+  let monthDistance = 0, monthFuelCost = 0, monthMaintCost = 0, monthDriveCount = 0;
+
+  myVids.forEach(vid => {
+    // 운행기록
+    const logs = vehicleDrivingLog[vid] || [];
+    logs.forEach(log => {
+      if (log.driver === userName && getMonthKey(log.date) === currentYM) {
+        monthDistance += Number(log.distance) || 0;
+        monthFuelCost += Number(log.fuelCost) || 0;
+        monthDriveCount++;
+      }
+    });
+
+    // 정비일지 비용
+    const diaries = vehicleDiary[vid] || [];
+    diaries.forEach(d => {
+      if (d.writer === userName && getMonthKey(d.date) === currentYM) {
+        monthMaintCost += Number(d.cost) || 0;
+      }
+    });
+  });
+
+  // ===== ② 소모품 교체 현황 (내 차량별) =====
+  let oilStatusHtml = '';
+  myVids.forEach(vid => {
+    const v = vehicleData[vid];
+    if (!v || v.status === '폐차') return;
+    const currentKm = getVehicleCurrentKm(vid);
+
+    MAINTENANCE_INTERVALS.forEach(item => {
+      const lastRecord = findLastMaintenance(vid, item);
+      if (!lastRecord && currentKm <= 0) return; // 교체 기록도 없고 km도 없으면 스킵
+
+      if (!lastRecord) {
+        oilStatusHtml += `<div class="oil-status-card good">
+          <div class="oil-status-header">
+            <span class="oil-status-vehicle">${item.icon} ${item.name} · ${v.vehicleNo}</span>
+            <span class="oil-status-badge oil-badge-good">기록 없음</span>
+          </div>
+          <div style="font-size:0.72rem;color:var(--gray-400);">${item.name} 교체 기록이 없습니다. 정비일지에 기록해주세요.</div>
+        </div>`;
+        return;
+      }
+
+      const kmSince = currentKm - lastRecord.km;
+      if (kmSince < 0) return;
+      const remaining = item.interval - kmSince;
+      const percent = Math.min(100, Math.round((kmSince / item.interval) * 100));
+
+      let statusCls, barCls, badgeCls, badgeText;
+      if (kmSince >= item.interval) {
+        statusCls = 'danger'; barCls = 'oil-bar-danger'; badgeCls = 'oil-badge-danger'; badgeText = '교체 필요!';
+      } else if (kmSince >= item.warnAt) {
+        statusCls = 'warn'; barCls = 'oil-bar-warn'; badgeCls = 'oil-badge-warn'; badgeText = '교체 임박';
+      } else {
+        statusCls = 'good'; barCls = 'oil-bar-good'; badgeCls = 'oil-badge-good'; badgeText = '양호';
+      }
+
+      const remainText = remaining > 0 ? `잔여 ${fmt(remaining)}km` : `${fmt(Math.abs(remaining))}km 초과`;
+
+      oilStatusHtml += `<div class="oil-status-card ${statusCls}">
+        <div class="oil-status-header">
+          <span class="oil-status-vehicle">${item.icon} ${item.name} · ${v.vehicleNo}</span>
+          <span class="oil-status-badge ${badgeCls}">${badgeText}</span>
+        </div>
+        <div class="oil-status-bar"><div class="oil-status-bar-fill ${barCls}" style="width:${percent}%;"></div></div>
+        <div class="oil-status-info">
+          <span>교체 후 ${fmt(kmSince)}km 주행</span>
+          <span>${remainText}</span>
+        </div>
+        <div style="font-size:0.68rem;color:var(--gray-400);margin-top:0.25rem;">
+          마지막 교체: ${lastRecord.date || '-'} (${fmt(lastRecord.km)}km) · 현재: ${fmt(currentKm)}km
+        </div>
+      </div>`;
+    });
+  });
+
+  // ===== ③ 최근 3개월 추이 =====
+  const months = [];
+  for (let i = 2; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const ym = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    const label = `${d.getMonth()+1}월`;
+    months.push({ ym, label, distance: 0, fuelCost: 0, maintCost: 0, driveCount: 0 });
+  }
+
+  myVids.forEach(vid => {
+    const logs = vehicleDrivingLog[vid] || [];
+    logs.forEach(log => {
+      if (log.driver !== userName) return;
+      const ym = getMonthKey(log.date);
+      const m = months.find(x => x.ym === ym);
+      if (m) {
+        m.distance += Number(log.distance) || 0;
+        m.fuelCost += Number(log.fuelCost) || 0;
+        m.driveCount++;
+      }
+    });
+
+    const diaries = vehicleDiary[vid] || [];
+    diaries.forEach(d => {
+      if (d.writer !== userName) return;
+      const ym = getMonthKey(d.date);
+      const m = months.find(x => x.ym === ym);
+      if (m) {
+        m.maintCost += Number(d.cost) || 0;
+      }
+    });
+  });
+
+  // ===== 전체 HTML 조합 =====
+  const noVehicle = myVids.length === 0;
+
+  area.innerHTML = `
+    <!-- 이번달 요약 -->
+    <div style="font-size:0.72rem;color:var(--gray-400);margin-bottom:0.35rem;">📅 ${now.getFullYear()}년 ${now.getMonth()+1}월 기준</div>
+    <div class="my-stat-grid">
+      <div class="my-stat-card">
+        <div class="my-stat-icon">🛣</div>
+        <div class="my-stat-value">${fmt(monthDistance)}<span style="font-size:0.7rem;font-weight:400;">km</span></div>
+        <div class="my-stat-label">이번달 주행거리</div>
+      </div>
+      <div class="my-stat-card fuel">
+        <div class="my-stat-icon">⛽</div>
+        <div class="my-stat-value">${fmt(monthFuelCost)}<span style="font-size:0.7rem;font-weight:400;">원</span></div>
+        <div class="my-stat-label">이번달 주유비</div>
+      </div>
+      <div class="my-stat-card cost">
+        <div class="my-stat-icon">🔧</div>
+        <div class="my-stat-value">${fmt(monthMaintCost)}<span style="font-size:0.7rem;font-weight:400;">원</span></div>
+        <div class="my-stat-label">이번달 정비비</div>
+      </div>
+      <div class="my-stat-card count">
+        <div class="my-stat-icon">📝</div>
+        <div class="my-stat-value">${monthDriveCount}<span style="font-size:0.7rem;font-weight:400;">건</span></div>
+        <div class="my-stat-label">이번달 운행건수</div>
+      </div>
+    </div>
+
+    <!-- 엔진오일 교체 현황 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🔧 소모품 교체 현황</div>
+        <span style="font-size:0.65rem;color:var(--gray-400);">주요 소모품 교체 주기 추적</span>
+      </div>
+      <div class="card-body" style="padding:0.75rem;">
+        ${noVehicle ? '<div style="font-size:0.78rem;color:var(--gray-400);text-align:center;padding:1rem;">운행 기록이 있는 차량이 없습니다.</div>' : (oilStatusHtml || '<div style="font-size:0.78rem;color:var(--gray-400);text-align:center;padding:1rem;">소모품 교체 기록을 정비일지에 등록해주세요.</div>')}
+      </div>
+    </div>
+
+    <!-- 최근 3개월 추이 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📈 최근 3개월 추이</div>
+      </div>
+      <div class="card-body" style="padding:0.6rem;">
+        <table class="trend-table">
+          <thead>
+            <tr>
+              <th>월</th>
+              <th>주행거리</th>
+              <th>주유비</th>
+              <th>정비비</th>
+              <th>건수</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${months.map(m => {
+              const isCurrent = m.ym === currentYM;
+              return `<tr class="${isCurrent ? 'current-month' : ''}">
+                <td class="trend-month">${m.label}${isCurrent ? ' ▸' : ''}</td>
+                <td>${m.distance > 0 ? fmt(m.distance) + 'km' : '<span class="trend-zero">-</span>'}</td>
+                <td>${m.fuelCost > 0 ? fmt(m.fuelCost) + '원' : '<span class="trend-zero">-</span>'}</td>
+                <td>${m.maintCost > 0 ? fmt(m.maintCost) + '원' : '<span class="trend-zero">-</span>'}</td>
+                <td>${m.driveCount > 0 ? m.driveCount + '건' : '<span class="trend-zero">-</span>'}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    ${noVehicle ? '' : `<div style="margin-top:0.35rem;font-size:0.68rem;color:var(--gray-400);text-align:center;">
+      내 차량: ${myVids.map(vid => { const v = vehicleData[vid]; return v ? v.vehicleNo : vid; }).join(', ')}
+    </div>`}
+  `;
+}
+
+// ========================================
+// 🛢 소모품 교체 알림 (다항목 지원)
+// ========================================
+function getVehicleCurrentKm(vid) {
+  let currentKm = 0;
+  const driveLogs = vehicleDrivingLog[vid] || [];
+  driveLogs.forEach(log => { if (log.endKm && log.endKm > currentKm) currentKm = log.endKm; });
+  const diaries = vehicleDiary[vid] || [];
+  diaries.forEach(d => { if (d.km && d.km > currentKm) currentKm = d.km; });
+  return currentKm;
+}
+
+function findLastMaintenance(vid, item) {
+  const diaries = vehicleDiary[vid] || [];
+  const matches = diaries
+    .filter(d => {
+      const descLower = (d.description || '').toLowerCase();
+      const catLower = (d.category || '').toLowerCase();
+      const hasKeyword = item.keywords.some(kw => descLower.includes(kw.toLowerCase()));
+      const hasCategoryMatch = item.categoryMatch ? catLower.includes(item.categoryMatch.toLowerCase()) : true;
+      return hasKeyword && hasCategoryMatch && d.km > 0;
+    })
+    .sort((a, b) => (b.km || 0) - (a.km || 0));
+  return matches.length > 0 ? matches[0] : null;
+}
+
+function checkOilAlerts() { checkMaintenanceAlerts(); }
+
+// ──── 통합 알림 대시보드 헬퍼 함수들 ────
+function getDdayFromDate(dateStr) {
+  if (!dateStr) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const target = new Date(dateStr); target.setHours(0,0,0,0);
+  return Math.ceil((target - today) / 86400000);
+}
+
+function _vLabel(v) { return v.status === '공용' ? `<span style="color:#0369a1;font-size:0.68rem;">[공용]</span> ${v.vehicleNo}` : v.vehicleNo; }
+function buildInsuranceSummary(vehiclesToCheck) {
+  const rows = [];
+  let hasAlert = false, hasCritical = false;
+  vehiclesToCheck.forEach(([vid, v]) => {
+    const label = _vLabel(v);
+    const ins = vehicleInsurance[vid];
+    if (!ins || !ins.insuranceEnd) {
+      rows.push({ no: label, status: 'none', text: '미등록' });
+      return;
+    }
+    const d = getDdayFromDate(ins.insuranceEnd);
+    if (d === null) { rows.push({ no: label, status: 'none', text: '미등록' }); return; }
+    if (d < 0) { rows.push({ no: label, status: 'danger', text: `만료 D+${Math.abs(d)}`, dday: d }); hasAlert = true; hasCritical = true; }
+    else if (d <= 7) { rows.push({ no: label, status: 'danger', text: `D-${d}`, dday: d }); hasAlert = true; hasCritical = true; }
+    else if (d <= 30) { rows.push({ no: label, status: 'warn', text: `D-${d}`, dday: d }); hasAlert = true; }
+    else { rows.push({ no: label, status: 'safe', text: `D-${d}`, dday: d }); }
+  });
+  const overallStatus = hasCritical ? 'danger' : hasAlert ? 'warn' : (rows.some(r => r.status === 'none') && rows.every(r => r.status === 'none')) ? 'none' : 'ok';
+  const statusLabel = overallStatus === 'danger' ? '⚠️ 확인필요' : overallStatus === 'warn' ? '⚠️ 만료예정' : overallStatus === 'none' ? '─ 미등록' : '✅ 정상';
+  const statusCls = overallStatus === 'danger' ? 'status-danger' : overallStatus === 'warn' ? 'status-warn' : overallStatus === 'none' ? 'status-none' : 'status-ok';
+  let h = `<div class="alert-dash-status ${statusCls}">${statusLabel}</div>`;
+  h += '<div class="alert-dash-vehicles">';
+  rows.forEach(r => {
+    const cls = r.status === 'danger' ? 'danger' : r.status === 'warn' ? 'warn' : r.status === 'safe' ? 'safe' : '';
+    h += `<div class="alert-dash-vrow"><span>${r.no}</span><span class="v-dday ${cls}">${r.text}</span></div>`;
+  });
+  h += '</div>';
+  return { html: h };
+}
+
+function buildInspectionSummary(vehiclesToCheck) {
+  const rows = [];
+  let hasAlert = false, hasCritical = false;
+  vehiclesToCheck.forEach(([vid, v]) => {
+    const label = _vLabel(v);
+    const ins = vehicleInsurance[vid];
+    if (!ins || !ins.inspectionDue) {
+      rows.push({ no: label, status: 'none', text: '미등록' });
+      return;
+    }
+    const d = getDdayFromDate(ins.inspectionDue);
+    if (d === null) { rows.push({ no: label, status: 'none', text: '미등록' }); return; }
+    if (d < 0) { rows.push({ no: label, status: 'danger', text: `만료 D+${Math.abs(d)}`, dday: d }); hasAlert = true; hasCritical = true; }
+    else if (d <= 7) { rows.push({ no: label, status: 'danger', text: `D-${d}`, dday: d }); hasAlert = true; hasCritical = true; }
+    else if (d <= 30) { rows.push({ no: label, status: 'warn', text: `D-${d}`, dday: d }); hasAlert = true; }
+    else { rows.push({ no: label, status: 'safe', text: `D-${d}`, dday: d }); }
+  });
+  const overallStatus = hasCritical ? 'danger' : hasAlert ? 'warn' : (rows.every(r => r.status === 'none')) ? 'none' : 'ok';
+  const statusLabel = overallStatus === 'danger' ? '⚠️ 확인필요' : overallStatus === 'warn' ? '⚠️ 만료예정' : overallStatus === 'none' ? '─ 미등록' : '✅ 정상';
+  const statusCls = overallStatus === 'danger' ? 'status-danger' : overallStatus === 'warn' ? 'status-warn' : overallStatus === 'none' ? 'status-none' : 'status-ok';
+  let h = `<div class="alert-dash-status ${statusCls}">${statusLabel}</div>`;
+  h += '<div class="alert-dash-vehicles">';
+  rows.forEach(r => {
+    const cls = r.status === 'danger' ? 'danger' : r.status === 'warn' ? 'warn' : r.status === 'safe' ? 'safe' : '';
+    h += `<div class="alert-dash-vrow"><span>${r.no}</span><span class="v-dday ${cls}">${r.text}</span></div>`;
+  });
+  h += '</div>';
+  return { html: h };
+}
+
+function buildMaintenanceSummary(vehiclesToCheck, alerts) {
+  const rows = [];
+  let hasAlert = false, hasCritical = false;
+  const alertByVid = {};
+  alerts.forEach(a => {
+    if (!alertByVid[a.vid]) alertByVid[a.vid] = [];
+    alertByVid[a.vid].push(a);
+  });
+  vehiclesToCheck.forEach(([vid, v]) => {
+    const label = _vLabel(v);
+    const currentKm = getVehicleCurrentKm(vid);
+    const vAlerts = alertByVid[vid];
+    if (currentKm <= 0) {
+      rows.push({ no: label, status: 'none', text: '운행기록 없음' });
+      return;
+    }
+    if (vAlerts && vAlerts.length > 0) {
+      const worst = vAlerts.find(a => a.critical) || vAlerts[0];
+      if (worst.critical) { hasCritical = true; hasAlert = true; rows.push({ no: label, status: 'danger', text: `${worst.itemName} 교체필요` }); }
+      else { hasAlert = true; rows.push({ no: label, status: 'warn', text: `${worst.itemName} 임박` }); }
+    } else {
+      rows.push({ no: label, status: 'safe', text: `${fmt(currentKm)}km 정상` });
+    }
+  });
+  const overallStatus = hasCritical ? 'danger' : hasAlert ? 'warn' : (rows.every(r => r.status === 'none')) ? 'none' : 'ok';
+  const statusLabel = overallStatus === 'danger' ? '🚨 교체필요' : overallStatus === 'warn' ? '⚠️ 교체임박' : overallStatus === 'none' ? '─ 운행기록 없음' : '✅ 정상';
+  const statusCls = overallStatus === 'danger' ? 'status-danger' : overallStatus === 'warn' ? 'status-warn' : overallStatus === 'none' ? 'status-none' : 'status-ok';
+  let h = `<div class="alert-dash-status ${statusCls}">${statusLabel}</div>`;
+  h += '<div class="alert-dash-vehicles">';
+  rows.forEach(r => {
+    const cls = r.status === 'danger' ? 'danger' : r.status === 'warn' ? 'warn' : r.status === 'safe' ? 'safe' : '';
+    h += `<div class="alert-dash-vrow"><span>${r.no}</span><span class="v-dday ${cls}">${r.text}</span></div>`;
+  });
+  h += '</div>';
+  return { html: h };
+}
+
+function checkMaintenanceAlerts() {
+  const alertArea = document.getElementById('oilAlertArea');
+  if (!alertArea) return;
+
+  const alerts = [];
+
+  // 내 배정 차량만 체크
+  const myVehicles = getMyAssignedVehicles();
+  if (myVehicles.length === 0 && !userName) {
+    alertArea.innerHTML = '';
+    return;
+  }
+
+  const vehiclesToCheck = myVehicles.length > 0
+    ? myVehicles.map(([vid, v]) => [vid, v])
+    : Object.entries(vehicleData);
+
+  const dateAlerts = [];
+
+  vehiclesToCheck.forEach(([vid, v]) => {
+    if (v.status === '폐차') return;
+    const currentKm = getVehicleCurrentKm(vid);
+
+    // km 기반 소모품 알림
+    if (currentKm > 0) {
+      MAINTENANCE_INTERVALS.forEach(item => {
+        const lastRecord = findLastMaintenance(vid, item);
+        if (!lastRecord) return;
+        const kmSince = currentKm - lastRecord.km;
+        if (kmSince < 0) return;
+        if (kmSince >= item.warnAt) {
+          alerts.push({
+            vid, vehicleNo: v.vehicleNo || '-', vehicleName: v.vehicleName || '',
+            itemName: item.name, itemIcon: item.icon, interval: item.interval,
+            lastChangeKm: lastRecord.km, lastChangeDate: lastRecord.date || '-',
+            currentKm, kmSinceChange: kmSince,
+            remaining: item.interval - kmSince,
+            percent: Math.min(100, Math.round((kmSince / item.interval) * 100)),
+            critical: kmSince >= item.interval,
+            alertType: 'km'
+          });
+        }
+      });
+    }
+
+    // 날짜 기반 알림 (보험 만료, 차량검사 만료)
+    const ins = vehicleInsurance[vid];
+    if (ins) {
+      if (ins.insuranceEnd) {
+        const d = getDday(ins.insuranceEnd);
+        if (d !== null && d <= 30) {
+          dateAlerts.push({
+            vid, vehicleNo: v.vehicleNo || '-', vehicleName: v.vehicleName || '',
+            alertType: 'date', itemIcon: '🛡️', itemName: '보험 만료',
+            dateStr: ins.insuranceEnd, dday: d,
+            percent: Math.min(100, Math.round(((30 - d) / 30) * 100)),
+            critical: d <= 7
+          });
+        }
+      }
+      if (ins.inspectionDue) {
+        const d = getDday(ins.inspectionDue);
+        if (d !== null && d <= 30) {
+          dateAlerts.push({
+            vid, vehicleNo: v.vehicleNo || '-', vehicleName: v.vehicleName || '',
+            alertType: 'date', itemIcon: '🔧', itemName: '차량검사 만료',
+            dateStr: ins.inspectionDue, dday: d,
+            percent: Math.min(100, Math.round(((30 - d) / 30) * 100)),
+            critical: d <= 7
+          });
+        }
+      }
+    }
+  });
+
+  alerts.sort((a, b) => {
+    if (a.critical !== b.critical) return a.critical ? -1 : 1;
+    return (b.percent || 0) - (a.percent || 0);
+  });
+  dateAlerts.sort((a, b) => {
+    if (a.critical !== b.critical) return a.critical ? -1 : 1;
+    return (a.dday || 0) - (b.dday || 0);
+  });
+
+  // ──── 항상 보이는 통합 알림 대시보드 ────
+  const totalAlertCount = alerts.length + dateAlerts.length;
+
+  // 보험 현황 집계
+  const insAlerts = dateAlerts.filter(a => a.itemName === '보험 만료');
+  const inspAlerts = dateAlerts.filter(a => a.itemName === '차량검사 만료');
+  const insInfo = buildInsuranceSummary(vehiclesToCheck);
+  const inspInfo = buildInspectionSummary(vehiclesToCheck);
+  const maintInfo = buildMaintenanceSummary(vehiclesToCheck, alerts);
+
+  let html = `<div class="alert-dashboard">
+    <div class="alert-dashboard-header">
+      <span>🔔 내 차량 알림 현황</span>
+      <span>배정 ${vehiclesToCheck.filter(([,v]) => v.status !== '공용').length}대 + 공용 ${vehiclesToCheck.filter(([,v]) => v.status === '공용').length}대</span>
+      <span class="badge-count${totalAlertCount > 0 ? ' has-alert' : ''}">${totalAlertCount > 0 ? '⚠️ ' + totalAlertCount + '건' : '✅ 정상'}</span>
+    </div>
+    <div class="alert-dashboard-body">
+      <div class="alert-dash-item">
+        <div class="alert-dash-icon">🛡️</div>
+        <div class="alert-dash-label">보험</div>
+        ${insInfo.html}
+      </div>
+      <div class="alert-dash-item">
+        <div class="alert-dash-icon">🔧</div>
+        <div class="alert-dash-label">차량검사</div>
+        ${inspInfo.html}
+      </div>
+      <div class="alert-dash-item">
+        <div class="alert-dash-icon">🛢️</div>
+        <div class="alert-dash-label">소모품</div>
+        ${maintInfo.html}
+      </div>
+    </div>
+  </div>`;
+
+  // 날짜 기반 배너 렌더링 (알림이 있을 때만)
+  html += dateAlerts.map(a => {
+    const criticalCls = a.critical ? ' critical' : '';
+    const statusText = a.dday < 0 ? '🚨 만료됨!' : (a.critical ? '🚨 만료 임박!' : '⚠️ 만료 예정');
+    const ddayText = a.dday < 0 ? `만료 D+${Math.abs(a.dday)}` : `D-${a.dday}`;
+    return `<div class="oil-alert-banner${criticalCls}">
+      <div class="oil-alert-title">${statusText} ${a.itemIcon} ${a.itemName} 알림</div>
+      <div class="oil-alert-body">
+        <b>${a.vehicleNo}</b> (${a.vehicleName})<br>
+        만료일: ${a.dateStr} (${ddayText})
+      </div>
+      <div class="oil-alert-progress">
+        <div class="oil-alert-progress-bar" style="width:${Math.min(100, a.percent)}%;"></div>
+      </div>
+      <div style="text-align:right;font-size:0.65rem;color:var(--gray-400);margin-top:0.2rem;">${ddayText}</div>
+    </div>`;
+  }).join('');
+
+  // km 기반 배너 렌더링
+  html += alerts.map(a => {
+    const criticalCls = a.critical ? ' critical' : '';
+    const statusText = a.critical ? '🚨 교체 시기 초과!' : '⚠️ 교체 시기 임박';
+    const remainText = a.critical
+      ? `${fmt(Math.abs(a.remaining))}km 초과`
+      : `잔여 ${fmt(a.remaining)}km`;
+    return `<div class="oil-alert-banner${criticalCls}">
+      <div class="oil-alert-title">${statusText} ${a.itemName} 교체 알림</div>
+      <div class="oil-alert-body">
+        <b>${a.vehicleNo}</b> (${a.vehicleName})<br>
+        마지막 교체: ${a.lastChangeDate} (${fmt(a.lastChangeKm)}km) → 현재: ${fmt(a.currentKm)}km
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.3rem;">
+        <div class="oil-alert-km" style="${a.critical ? 'color:#c62828;' : 'color:#e65100;'}">
+          ${a.itemIcon} 교체 후 ${fmt(a.kmSinceChange)}km 주행 | ${remainText}
+        </div>
+      </div>
+      <div class="oil-alert-progress">
+        <div class="oil-alert-progress-bar" style="width:${Math.min(100, a.percent)}%;"></div>
+      </div>
+      <div style="text-align:right;font-size:0.65rem;color:var(--gray-400);margin-top:0.2rem;">${a.percent}% (교체주기 ${fmt(a.interval)}km 기준)</div>
+    </div>`;
+  }).join('');
+
+  alertArea.innerHTML = html;
+}
+
+// ========================================
+// ✅ 월간 점검 체크리스트 제출
+// ========================================
+const CHECKLIST_KEYS = ['tirePressure','tireWear','washerFluid','appearance','oilLeak','lights','warningLights'];
+
+async function submitChecklist() {
+  if (!userName) { showToast('먼저 로그인해주세요.', 'error'); return; }
+  const myVehicles = getMyAssignedVehicles();
+  if (myVehicles.length === 0) { showToast('배정된 차량이 없습니다.', 'error'); return; }
+
+  const items = {};
+  let checkedCount = 0;
+  CHECKLIST_KEYS.forEach(k => {
+    const el = document.getElementById('chk_' + k);
+    items[k] = el ? el.checked : false;
+    if (items[k]) checkedCount++;
+  });
+
+  if (checkedCount === 0) { showToast('점검 항목을 체크해주세요.', 'error'); return; }
+  if (checkedCount < CHECKLIST_KEYS.length) {
+    if (!confirm(`${CHECKLIST_KEYS.length}개 중 ${checkedCount}개만 체크되었습니다.\n그래도 제출하시겠습니까?`)) return;
+  }
+
+  const [vid, v] = myVehicles[0];
+  const now = new Date();
+  const yearMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  const memo = (document.getElementById('checklistMemo')?.value || '').trim();
+
+  // 워셔액 부족 체크 여부
+  const washerFluidLow = document.getElementById('chk_washerFluidLow')?.checked || false;
+
+  const data = {
+    vid, vehicleNo: v.vehicleNo || '-', vehicleName: v.vehicleName || '',
+    driver: userName,
+    date: now.toISOString().split('T')[0],
+    yearMonth,
+    items,
+    checkedCount,
+    totalCount: CHECKLIST_KEYS.length,
+    allChecked: checkedCount === CHECKLIST_KEYS.length,
+    memo,
+    washerFluidLow,
+    submittedAt: now.toISOString()
+  };
+
+  try {
+    const docId = `${vid}_${yearMonth}`;
+    await fbSave('vehicle-checklists', docId, data);
+    showToast('월간 점검 체크리스트가 제출되었습니다!');
+    updateChecklistUI(data);
+  } catch(e) {
+    console.error('Checklist submit error:', e);
+    showToast('제출 중 오류가 발생했습니다.', 'error');
+  }
+}
+
+function updateChecklistUI(data) {
+  const btn = document.getElementById('checklistSubmitBtn');
+  const status = document.getElementById('checklistStatusArea');
+  if (btn) {
+    btn.textContent = '🔄 다시 제출하기';
+    btn.style.background = 'var(--gray-300)';
+    btn.style.color = 'var(--gray-700)';
+  }
+  if (status) {
+    const d = data.date || '';
+    status.innerHTML = `<span style="color:var(--success);font-weight:600;">✅ 이번 달 제출 완료 (${d})</span> · ${data.checkedCount}/${data.totalCount}항목`;
+  }
+}
+
+async function loadChecklistStatus() {
+  const myVehicles = getMyAssignedVehicles();
+  if (myVehicles.length === 0) return;
+  const [vid] = myVehicles[0];
+  const now = new Date();
+  const yearMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  const docId = `${vid}_${yearMonth}`;
+  try {
+    const data = await fbLoad('vehicle-checklists', docId);
+    if (data && data.yearMonth === yearMonth) {
+      // 체크박스 복원
+      CHECKLIST_KEYS.forEach(k => {
+        const el = document.getElementById('chk_' + k);
+        if (el && data.items && data.items[k]) el.checked = true;
+      });
+      if (data.memo) {
+        const memoEl = document.getElementById('checklistMemo');
+        if (memoEl) memoEl.value = data.memo;
+      }
+      updateChecklistUI(data);
+    }
+  } catch(e) { console.error('Load checklist status error:', e); }
+}
+
+// ========================================
+// 📍 지정 정비업체 정보 로드
+// ========================================
+async function loadDesignatedShopInfo() {
+  const container = document.getElementById('designatedShopList');
+  if (!container) return;
+  try {
+    let shopMap = {};
+    const raw = await fbLoad('vehicle-designated-shop', 'all');
+    if (raw && raw.data) {
+      shopMap = JSON.parse(raw.data);
+    } else {
+      // 이전 단일 형식 호환
+      const old = await fbLoad('vehicle-designated-shop') || {};
+      if (old && old.name) shopMap = { legacy: old };
+    }
+    const shops = Object.values(shopMap);
+    if (shops.length === 0) {
+      container.innerHTML = `<div style="text-align:center;color:var(--gray-400);font-size:0.75rem;padding:0.5rem;">
+        지정 업체가 아직 등록되지 않았습니다.<br>경영관리팀에 문의하세요.
+      </div>`;
+      return;
+    }
+    container.innerHTML = `<div style="display:flex;flex-direction:column;gap:0.5rem;">` +
+      shops.map(d => `
+        <div style="background:white;border:1px solid var(--gray-200);border-radius:10px;padding:0.7rem;">
+          <div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.35rem;">
+            <span style="font-size:1.1rem;">🏪</span>
+            <b style="font-size:0.85rem;color:var(--gray-800);">${d.name}</b>
+            <span style="font-size:0.6rem;padding:0.1rem 0.3rem;border-radius:4px;background:var(--success-light);color:var(--success);font-weight:600;">지정업체</span>
+          </div>
+          <div style="font-size:0.72rem;color:var(--gray-500);display:flex;flex-direction:column;gap:0.2rem;">
+            ${d.address ? `<div>📍 ${d.address}</div>` : ''}
+            ${d.phone ? `<div>📞 ${d.phone}</div>` : ''}
+            ${d.hours ? `<div>🕐 영업시간: ${d.hours}</div>` : ''}
+            ${d.memo ? `<div>📝 ${d.memo}</div>` : ''}
+          </div>
+        </div>
+      `).join('') + `</div>`;
+  } catch(e) {
+    console.error('Load designated shop error:', e);
+    container.innerHTML = `<div style="text-align:center;color:var(--gray-400);font-size:0.75rem;padding:0.5rem;">업체 정보를 불러올 수 없습니다.</div>`;
+  }
+}
+
+// ========================================
+// 🔧 정비 요청 시스템
+// ========================================
+function initMaintenanceRequestForm() {
+  const select = document.getElementById('maintReqVehicle');
+  if (!select) return;
+  const myVehicles = getMyAssignedVehicles();
+  select.innerHTML = '';
+  if (myVehicles.length === 0) {
+    select.innerHTML = '<option value="">배정 차량 없음</option>';
+    return;
+  }
+  myVehicles.forEach(([vid, v]) => {
+    const opt = document.createElement('option');
+    opt.value = vid;
+    opt.textContent = `${v.vehicleNo || vid} (${v.vehicleName || ''})`;
+    select.appendChild(opt);
+  });
+}
+
+// 워셔액 체크 시 서브옵션 토글
+document.addEventListener('DOMContentLoaded', () => {
+  const wf = document.getElementById('chk_washerFluid');
+  const wfSub = document.getElementById('washerFluidSub');
+  if (wf && wfSub) {
+    wf.addEventListener('change', () => {
+      wfSub.style.display = wf.checked ? 'block' : 'none';
+      if (!wf.checked) {
+        const low = document.getElementById('chk_washerFluidLow');
+        if (low) low.checked = false;
+      }
+    });
+  }
+});
+
+async function submitMaintenanceRequest() {
+  if (!userName) { showToast('먼저 로그인해주세요.', 'error'); return; }
+
+  const vid = document.getElementById('maintReqVehicle')?.value;
+  if (!vid) { showToast('차량을 선택해주세요.', 'error'); return; }
+
+  const checked = [];
+  document.querySelectorAll('input[name="maintReq"]:checked').forEach(el => checked.push(el.value));
+  if (checked.length === 0) { showToast('요청 항목을 선택해주세요.', 'error'); return; }
+
+  const memo = (document.getElementById('maintReqMemo')?.value || '').trim();
+  const v = vehicleData[vid] || {};
+  const now = new Date();
+
+  const reqData = {
+    vid,
+    vehicleNo: v.vehicleNo || '-',
+    vehicleName: v.vehicleName || '',
+    driver: userName,
+    items: checked,
+    memo,
+    status: '요청',  // 요청 → 승인 → 완료
+    requestDate: now.toISOString().split('T')[0],
+    requestedAt: now.toISOString()
+  };
+
+  try {
+    const docId = `${vid}_${now.getTime()}`;
+    await fbSave('vehicle-maint-requests', docId, reqData);
+    showToast(`정비 요청이 경영관리팀에 전달되었습니다!\n(${checked.join(', ')})`);
+
+    // UI 리셋
+    document.querySelectorAll('input[name="maintReq"]:checked').forEach(el => el.checked = false);
+    if (document.getElementById('maintReqMemo')) document.getElementById('maintReqMemo').value = '';
+
+    // 상태 표시
+    const statusEl = document.getElementById('maintReqStatus');
+    if (statusEl) {
+      statusEl.innerHTML = `<span style="color:var(--success);font-weight:600;">✅ 요청 완료 (${reqData.requestDate})</span><br><span style="font-size:0.68rem;">${checked.join(', ')} — 경영관리팀 확인 대기중</span>`;
+    }
+  } catch(e) {
+    console.error('Maintenance request error:', e);
+    showToast('요청 중 오류가 발생했습니다.', 'error');
+  }
+}
+
+async function loadMaintenanceRequests() {
+  const statusEl = document.getElementById('maintReqStatus');
+  if (!statusEl) return;
+  const myVehicles = getMyAssignedVehicles();
+  if (myVehicles.length === 0) return;
+
+  try {
+    const allReqs = await fbLoad('vehicle-maint-requests') || {};
+    const myReqs = Object.values(allReqs).filter(r => r.driver === userName && r.status !== '완료');
+    if (myReqs.length > 0) {
+      const latest = myReqs.sort((a,b) => (b.requestedAt||'').localeCompare(a.requestedAt||''))[0];
+      const statusText = latest.status === '승인' ? '🟢 승인됨 — 진행하세요' : '🟡 경영관리팀 확인 대기중';
+      statusEl.innerHTML = `<span style="color:${latest.status === '승인' ? 'var(--success)' : '#e65100'};font-weight:600;">${statusText}</span><br><span style="font-size:0.68rem;">${latest.items?.join(', ')} (${latest.requestDate})</span>`;
+    }
+  } catch(e) { /* silent */ }
+}
+
+// ========================================
+// 🔔 통합 알림 시스템 (소모품 + 보험 + 차량검사)
+// ========================================
+function collectAllAlerts() {
+  const alerts = [];
+  const myVehicles = getMyAssignedVehicles();
+  if (myVehicles.length === 0 && !userName) return alerts;
+
+  const vehiclesToCheck = myVehicles.length > 0
+    ? myVehicles.map(([vid, v]) => [vid, v])
+    : Object.entries(vehicleData);
+
+  vehiclesToCheck.forEach(([vid, v]) => {
+    if (v.status === '폐차') return;
+
+    // 1) KM 기반 소모품 알림
+    const currentKm = getVehicleCurrentKm(vid);
+    if (currentKm > 0) {
+      MAINTENANCE_INTERVALS.forEach(item => {
+        const lastRecord = findLastMaintenance(vid, item);
+        if (!lastRecord) return;
+        const kmSince = currentKm - lastRecord.km;
+        if (kmSince < 0) return;
+        if (kmSince >= item.warnAt) {
+          const remaining = item.interval - kmSince;
+          alerts.push({
+            type: 'maintenance', vid,
+            vehicleNo: v.vehicleNo || '-', vehicleName: v.vehicleName || '',
+            title: `${item.icon} ${item.name} 교체 ${kmSince >= item.interval ? '초과' : '임박'}`,
+            detail: `교체 후 ${fmt(kmSince)}km 주행 (교체주기 ${fmt(item.interval)}km)`,
+            critical: kmSince >= item.interval
+          });
+        }
+      });
+    }
+
+    // 2) 보험 만료 알림
+    const ins = vehicleInsurance[vid];
+    if (ins && ins.insuranceEnd) {
+      const d = getDday(ins.insuranceEnd);
+      if (d !== null && d <= 30) {
+        alerts.push({
+          type: 'insurance', vid,
+          vehicleNo: v.vehicleNo || '-', vehicleName: v.vehicleName || '',
+          title: `🛡️ 보험 만료 ${d < 0 ? '(만료됨!)' : '임박'}`,
+          detail: `만료일: ${ins.insuranceEnd} ${d < 0 ? '(만료 D+'+Math.abs(d)+')' : '(D-'+d+')'}`,
+          critical: d <= 7
+        });
+      }
+    }
+
+    // 3) 차량검사 만료 알림
+    if (ins && ins.inspectionDue) {
+      const d = getDday(ins.inspectionDue);
+      if (d !== null && d <= 30) {
+        alerts.push({
+          type: 'inspection', vid,
+          vehicleNo: v.vehicleNo || '-', vehicleName: v.vehicleName || '',
+          title: `🔧 차량검사 만료 ${d < 0 ? '(만료됨!)' : '임박'}`,
+          detail: `만료일: ${ins.inspectionDue} ${d < 0 ? '(만료 D+'+Math.abs(d)+')' : '(D-'+d+')'}`,
+          critical: d <= 7
+        });
+      }
+    }
+  });
+
+  // critical 우선 정렬
+  alerts.sort((a, b) => {
+    if (a.critical !== b.critical) return a.critical ? -1 : 1;
+    return 0;
+  });
+  return alerts;
+}
+
+function updateGlobalAlertBadge() {
+  const alerts = collectAllAlerts();
+  const count = alerts.length;
+
+  // 플로팅 버튼 업데이트
+  const floatBtn = document.getElementById('alertFloatingBtn');
+  const floatCount = document.getElementById('alertFloatCount');
+  if (floatBtn) {
+    if (count > 0) {
+      floatBtn.style.display = 'flex';
+      floatCount.textContent = count;
+      floatBtn.style.background = alerts.some(a => a.critical) ? '#c62828' : 'var(--danger)';
+    } else {
+      floatBtn.style.display = 'none';
+    }
+  }
+
+  // 운행기록 탭(2번째 탭, index 1)에 배지 추가
+  const driveTabBtn = document.querySelectorAll('.tab-nav-btn')[1];
+  if (driveTabBtn) {
+    let badge = driveTabBtn.querySelector('.alert-badge-dot');
+    if (count > 0) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'alert-badge-dot';
+        driveTabBtn.appendChild(badge);
+      }
+      badge.textContent = count;
+    } else {
+      if (badge) badge.remove();
+    }
+  }
+}
+
+function showAlertPopup() {
+  const alerts = collectAllAlerts();
+  const body = document.getElementById('alertPopupBody');
+  if (!body) return;
+
+  if (alerts.length === 0) {
+    body.innerHTML = '<div style="text-align:center;padding:1.5rem;color:var(--gray-400);font-size:0.85rem;">현재 알림이 없습니다 ✅</div>';
+  } else {
+    body.innerHTML = alerts.map(a => {
+      const cls = a.critical ? 'alert-critical' : 'alert-warn';
+      return `<div class="alert-popup-item ${cls}">
+        <div class="alert-item-title">${a.vehicleNo} ${a.vehicleName}</div>
+        <div>${a.title}</div>
+        <div class="alert-item-detail">${a.detail}</div>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('alertPopupOverlay').style.display = 'flex';
+}
+
+function closeAlertPopup() {
+  document.getElementById('alertPopupOverlay').style.display = 'none';
+}
+
+function showPageLoadAlerts() {
+  const alerts = collectAllAlerts();
+  if (alerts.length === 0) return;
+  // critical 알림이 있을 때만 자동 팝업
+  if (alerts.some(a => a.critical)) {
+    showAlertPopup();
+  }
+  // 경고만 있으면 배지만 표시 (팝업 안 뜸)
+}
+
+// ========================================
+// 소모품 가이드 이미지 로드
+// ========================================
+async function loadGuideImages() {
+  try {
+    const doc = await db.collection('vehicle-settings').doc('guide-images').get();
+    if (!doc.exists) return;
+    const d = doc.data();
+    const specArea = document.getElementById('guideImgTireSpecArea');
+    const wearArea = document.getElementById('guideImgTireWearArea');
+    if (d.tireSpec && specArea) {
+      let html = `<img src="${d.tireSpec}" style="max-width:100%;border-radius:6px;" onerror="this.parentElement.innerHTML='📷 이미지를 불러올 수 없습니다'">`;
+      if (d.descSpec) html += `<div style="margin-top:0.5rem;font-size:0.8rem;color:var(--gray-600);line-height:1.5;white-space:pre-line;">${d.descSpec}</div>`;
+      specArea.innerHTML = html;
+      specArea.style.border = 'none'; specArea.style.background = 'transparent'; specArea.style.padding = '0.2rem';
+    }
+    if (d.tireWear && wearArea) {
+      let html = `<img src="${d.tireWear}" style="max-width:100%;border-radius:6px;" onerror="this.parentElement.innerHTML='📷 이미지를 불러올 수 없습니다'">`;
+      if (d.descWear) html += `<div style="margin-top:0.5rem;font-size:0.8rem;color:var(--gray-600);line-height:1.5;white-space:pre-line;">${d.descWear}</div>`;
+      wearArea.innerHTML = html;
+      wearArea.style.border = 'none'; wearArea.style.background = 'transparent'; wearArea.style.padding = '0.2rem';
+    }
+  } catch (e) { console.error('가이드 이미지 로드 실패:', e); }
+}
+
+// ========================================
+// 📷 장비/용품 관리 (직원용)
+// ========================================
+const EQUIP_ICONS = { '번호판':'🔢','블랙박스':'📹','안전장비':'🛡','편의용품':'🎁','내비게이션':'🗺','기타':'📦' };
+const EQUIP_COLORS = { '번호판':'#3b82f6','블랙박스':'#ef4444','안전장비':'#f59e0b','편의용품':'#8b5cf6','내비게이션':'#10b981','기타':'#6b7280' };
+const EQUIP_STATUS_COLORS = { '정상':'#22c55e','고장':'#ef4444','교체필요':'#f59e0b','분실':'#6b7280','제거':'#9ca3af' };
+const EQUIP_QUICK_NAMES = {
+  '번호판': ['앞번호판','뒷번호판'],
+  '블랙박스': ['전방 블랙박스','후방 블랙박스','2채널 블랙박스'],
+  '안전장비': ['후측방충돌방지장치','전방충돌방지장치','차선이탈방지장치','후방카메라','TPMS(타이어공기압)','소화기','안전삼각대'],
+  '편의용품': ['하이패스','핸드폰거치대','시트커버','트렁크매트'],
+  '내비게이션': ['순정내비','사제내비'],
+  '기타': []
+};
+let driverEquipPhotos = [];
+let driverEqPhotoViewData = { photos: [], idx: 0 };
+
+function populateDriverEquipVehicle() {
+  const sel = document.getElementById('driverEquipVehicle');
+  const curVal = sel.value;
+  sel.innerHTML = '<option value="">-- 차량 선택 --</option>';
+  const myVehicles = getMyAssignedVehicles();
+  myVehicles.forEach(([vid, v]) => {
+    const cnt = (vehicleEquipment[vid] || []).length;
+    sel.innerHTML += `<option value="${vid}">${v.vehicleNo||vid} ${v.vehicleName||''} (${cnt}건)</option>`;
+  });
+  // Auto-select if only one vehicle
+  if (myVehicles.length === 1) sel.value = myVehicles[0][0];
+  else if (curVal) sel.value = curVal;
+}
+
+function renderDriverEquipment() {
+  const container = document.getElementById('driverEquipmentList');
+  const vid = document.getElementById('driverEquipVehicle').value;
+  if (!vid) {
+    container.innerHTML = '<div style="text-align:center;padding:2rem;color:var(--gray-400);font-size:0.85rem;"><div style="font-size:2rem;margin-bottom:0.5rem;">📷</div>차량을 선택하세요</div>';
+    return;
+  }
+
+  const items = vehicleEquipment[vid] || [];
+  if (items.length === 0) {
+    container.innerHTML = '<div style="text-align:center;padding:2rem;color:var(--gray-400);font-size:0.85rem;"><div style="font-size:2rem;margin-bottom:0.5rem;">📷</div>등록된 장비가 없습니다.<br>"+ 새 장비 등록"으로 추가하세요.</div>';
+    return;
+  }
+
+  let html = '';
+  items.forEach(eq => {
+    const icon = EQUIP_ICONS[eq.category] || '📦';
+    const color = EQUIP_COLORS[eq.category] || '#6b7280';
+    const statusColor = EQUIP_STATUS_COLORS[eq.status] || '#6b7280';
+    const photoCount = (eq.photos || []).length;
+    const isOwn = eq.createdBy === userName;
+
+    html += `<div style="border:1px solid var(--gray-200);border-radius:10px;padding:0.8rem;margin-bottom:0.8rem;background:#fff;">`;
+    // Header
+    html += `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+      <div style="display:flex;align-items:center;gap:0.4rem;">
+        <span style="font-size:0.7rem;padding:0.12rem 0.45rem;border-radius:99px;background:${color}15;color:${color};font-weight:600;">${icon} ${eq.category}</span>
+        <span style="font-weight:600;font-size:0.9rem;">${eq.name}</span>
+      </div>
+      <span style="font-size:0.65rem;padding:0.12rem 0.4rem;border-radius:99px;background:${statusColor}20;color:${statusColor};font-weight:600;">${eq.status}</span>
+    </div>`;
+    // Details
+    if (eq.memo) html += `<div style="font-size:0.75rem;color:var(--gray-400);margin-bottom:0.4rem;">${eq.memo}</div>`;
+    // Photos
+    if (photoCount > 0) {
+      html += `<div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.4rem;">`;
+      eq.photos.forEach((p, pi) => {
+        html += `<img src="${p.base64}" style="width:60px;height:60px;object-fit:cover;border-radius:6px;border:1px solid var(--gray-200);cursor:pointer;" onclick="showDriverEquipPhotos('${vid}','${eq.id}',${pi})">`;
+      });
+      html += '</div>';
+    }
+    // Footer
+    html += `<div style="display:flex;justify-content:space-between;align-items:center;padding-top:0.4rem;border-top:1px solid var(--gray-100);">
+      <span style="font-size:0.7rem;color:var(--gray-400);">${photoCount > 0 ? `📷 ${photoCount}장` : '사진 없음'} | 등록: ${eq.createdBy||'관리자'}</span>`;
+    if (isOwn) {
+      html += `<div style="display:flex;gap:0.3rem;">
+        <button class="btn btn-sm btn-outline" onclick="editDriverEquipment('${vid}','${eq.id}')" style="padding:0.15rem 0.4rem;font-size:0.7rem;">✏️</button>
+        <button class="btn btn-sm btn-outline" onclick="deleteDriverEquipment('${vid}','${eq.id}')" style="padding:0.15rem 0.4rem;font-size:0.7rem;color:var(--danger);">🗑</button>
+      </div>`;
+    }
+    html += '</div></div>';
+  });
+
+  container.innerHTML = html;
+}
+
+function showDriverEquipForm(editId) {
+  const form = document.getElementById('driverEquipForm');
+  driverEquipPhotos = [];
+  document.getElementById('driverEditEquipId').value = editId || '';
+  document.getElementById('driverEqCategory').value = '';
+  document.getElementById('driverEqName').value = '';
+  document.getElementById('driverEqStatus').value = '정상';
+  document.getElementById('driverEqMemo').value = '';
+  document.getElementById('driverEqPhotoUpload').value = '';
+  document.getElementById('driverEqPhotoPreview').innerHTML = '';
+  document.getElementById('driverEqQuickBtns').innerHTML = '';
+  form.style.display = 'block';
+  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function cancelDriverEquipForm() {
+  document.getElementById('driverEquipForm').style.display = 'none';
+  driverEquipPhotos = [];
+}
+
+function updateDriverEqQuickBtns() {
+  const cat = document.getElementById('driverEqCategory').value;
+  const names = EQUIP_QUICK_NAMES[cat] || [];
+  const container = document.getElementById('driverEqQuickBtns');
+  if (names.length === 0) { container.innerHTML = ''; return; }
+  container.innerHTML = names.map(n =>
+    `<button type="button" class="btn btn-sm btn-outline" style="padding:0.1rem 0.4rem;font-size:0.65rem;" onclick="document.getElementById('driverEqName').value='${n}'">${n}</button>`
+  ).join('');
+}
+
+async function previewDriverEquipPhotos(input) {
+  const files = Array.from(input.files);
+  if (driverEquipPhotos.length + files.length > 3) {
+    showToast('사진은 최대 3장까지 가능합니다.', 'error');
+    input.value = '';
+    return;
+  }
+  for (const file of files) {
+    if (file.size > 5 * 1024 * 1024) { showToast(`5MB 이하만 가능합니다.`, 'error'); continue; }
+    if (!file.type.startsWith('image/')) { showToast(`이미지만 가능합니다.`, 'error'); continue; }
+    const base64 = await compressImage(file, 600, 0.6);
+    driverEquipPhotos.push({ id: 'ph_' + Date.now() + '_' + Math.random().toString(36).substr(2,4), base64: base64, takenBy: userName || '' });
+  }
+  input.value = '';
+  renderDriverEqPhotoPreview();
+}
+
+function renderDriverEqPhotoPreview() {
+  const container = document.getElementById('driverEqPhotoPreview');
+  if (driverEquipPhotos.length === 0) { container.innerHTML = ''; return; }
+  container.innerHTML = driverEquipPhotos.map((p, i) =>
+    `<div style="position:relative;display:inline-block;">
+      <img src="${p.base64}" style="width:65px;height:65px;object-fit:cover;border-radius:6px;border:1px solid var(--gray-200);">
+      <div style="position:absolute;top:-4px;right:-4px;background:var(--danger);color:#fff;border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:0.55rem;" onclick="removeDriverEquipPhoto(${i})">✕</div>
+    </div>`
+  ).join('');
+}
+
+function removeDriverEquipPhoto(idx) {
+  driverEquipPhotos.splice(idx, 1);
+  renderDriverEqPhotoPreview();
+}
+
+async function saveDriverEquipment() {
+  const vid = document.getElementById('driverEquipVehicle').value;
+  const category = document.getElementById('driverEqCategory').value;
+  const name = document.getElementById('driverEqName').value.trim();
+  if (!vid) { showToast('차량을 선택하세요.', 'error'); return; }
+  if (!category) { showToast('장비 분류를 선택하세요.', 'error'); return; }
+  if (!name) { showToast('장비명을 입력하세요.', 'error'); return; }
+
+  const editId = document.getElementById('driverEditEquipId').value;
+  const eqObj = {
+    id: editId || 'eq_' + Date.now(),
+    name: name,
+    category: category,
+    status: document.getElementById('driverEqStatus').value,
+    photos: driverEquipPhotos.map(p => ({...p})),
+    memo: document.getElementById('driverEqMemo').value.trim(),
+    createdAt: editId ? undefined : new Date().toISOString(),
+    createdBy: editId ? undefined : userName
+  };
+
+  if (!vehicleEquipment[vid]) vehicleEquipment[vid] = [];
+
+  if (editId) {
+    const idx = vehicleEquipment[vid].findIndex(e => e.id === editId);
+    if (idx >= 0) {
+      eqObj.createdAt = vehicleEquipment[vid][idx].createdAt;
+      eqObj.createdBy = vehicleEquipment[vid][idx].createdBy;
+      vehicleEquipment[vid][idx] = eqObj;
+    }
+    showToast('장비가 수정되었습니다.', 'success');
+  } else {
+    vehicleEquipment[vid].push(eqObj);
+    showToast('장비가 등록되었습니다.', 'success');
+  }
+
+  // Save to Firebase (per-vehicle doc)
+  try {
+    localStorage.setItem('vehicleEquipment', JSON.stringify(vehicleEquipment));
+  } catch(e) {}
+  await fbSave('vehicle-equipment', vid, { data: JSON.stringify(vehicleEquipment[vid]) });
+
+  cancelDriverEquipForm();
+  populateDriverEquipVehicle();
+  renderDriverEquipment();
+}
+
+function editDriverEquipment(vid, eqId) {
+  const items = vehicleEquipment[vid] || [];
+  const eq = items.find(e => e.id === eqId);
+  if (!eq) return;
+  if (eq.createdBy !== userName) {
+    showToast('본인이 등록한 장비만 수정할 수 있습니다.', 'error');
+    return;
+  }
+
+  showDriverEquipForm(eqId);
+  document.getElementById('driverEqCategory').value = eq.category || '';
+  document.getElementById('driverEqName').value = eq.name || '';
+  document.getElementById('driverEqStatus').value = eq.status || '정상';
+  document.getElementById('driverEqMemo').value = eq.memo || '';
+  driverEquipPhotos = (eq.photos || []).map(p => ({...p}));
+  updateDriverEqQuickBtns();
+  renderDriverEqPhotoPreview();
+}
+
+async function deleteDriverEquipment(vid, eqId) {
+  const items = vehicleEquipment[vid] || [];
+  const eq = items.find(e => e.id === eqId);
+  if (!eq) return;
+  if (eq.createdBy !== userName) {
+    showToast('본인이 등록한 장비만 삭제할 수 있습니다.', 'error');
+    return;
+  }
+  if (!confirm('이 장비를 삭제하시겠습니까?')) return;
+
+  vehicleEquipment[vid] = vehicleEquipment[vid].filter(e => e.id !== eqId);
+  try { localStorage.setItem('vehicleEquipment', JSON.stringify(vehicleEquipment)); } catch(e) {}
+  await fbSave('vehicle-equipment', vid, { data: JSON.stringify(vehicleEquipment[vid]) });
+  populateDriverEquipVehicle();
+  renderDriverEquipment();
+  showToast('장비가 삭제되었습니다.', 'success');
+}
+
+function showDriverEquipPhotos(vid, eqId, startIdx) {
+  const items = vehicleEquipment[vid] || [];
+  const eq = items.find(e => e.id === eqId);
+  if (!eq || !eq.photos || eq.photos.length === 0) return;
+  driverEqPhotoViewData = { photos: eq.photos, idx: startIdx || 0 };
+  updateDriverEquipPhotoViewer();
+  document.getElementById('driverEquipPhotoOverlay').style.display = 'flex';
+}
+
+function updateDriverEquipPhotoViewer() {
+  const { photos, idx } = driverEqPhotoViewData;
+  document.getElementById('driverEqPhotoViewer').src = photos[idx].base64;
+  document.getElementById('driverEqPhotoCounter').textContent = `${idx + 1} / ${photos.length}`;
+  document.getElementById('driverEqPhotoPrev').style.visibility = idx > 0 ? 'visible' : 'hidden';
+  document.getElementById('driverEqPhotoNext').style.visibility = idx < photos.length - 1 ? 'visible' : 'hidden';
+}
+
+function navigateDriverEquipPhoto(dir) {
+  driverEqPhotoViewData.idx = Math.max(0, Math.min(driverEqPhotoViewData.photos.length - 1, driverEqPhotoViewData.idx + dir));
+  updateDriverEquipPhotoViewer();
+}
+
+function closeDriverEquipPhotos() {
+  document.getElementById('driverEquipPhotoOverlay').style.display = 'none';
+}
+
+// ========================================
+// INIT (비밀번호 확인 후 실행)
+// ========================================
+async function initApp() {
+  await loadData();
+  initUser();
+
+  document.getElementById('loadingPanel').style.display = 'none';
+  document.getElementById('mainContent').style.display = 'block';
+
+  // 🗺️ 로드맵 초기화
+  initRoadmap();
+
+  // 기본 탭 표시
+  populateVehicleSelect();
+  document.getElementById('dyDate').value = new Date().toISOString().split('T')[0];
+  showCategoryHint();
+
+  // 🛢 엔진오일 교체 알림 체크
+  checkOilAlerts();
+  // 🔔 통합 알림 (보험, 검사, 소모품) 체크
+  updateGlobalAlertBadge();
+  setTimeout(() => showPageLoadAlerts(), 800);
+  // ✅ 월간 점검 체크리스트 상태 로드
+  loadChecklistStatus();
+  // 🔧 정비 요청 폼 초기화 + 기존 요청 로드
+  initMaintenanceRequestForm();
+  loadMaintenanceRequests();
+  // 📍 지정 정비업체 정보 로드
+  loadDesignatedShopInfo();
+  // 📷 소모품 가이드 이미지 로드
+  loadGuideImages();
+}
+
+// 최초 실행: 비밀번호 확인부터 시작
+loadPassword();
+</script>
+</body>
+</html>

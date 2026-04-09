@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>차량관리 시스템 매뉴얼</title>
+<style>
+:root {
+  --primary: #4a6fa5; --primary-light: #e3ecf7;
+  --success: #2e7d32; --success-light: #e8f5e8;
+  --warning: #f9a825; --warning-light: #fff8e1;
+  --danger: #c62828; --danger-light: #fdeaea;
+  --info: #1976D2; --info-light: #e3f0fc;
+  --purple: #7B1FA2; --purple-light: #f3e5f5;
+  --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+  --gray-400: #94a3b8; --gray-500: #64748b; --gray-600: #475569;
+  --gray-700: #334155; --gray-800: #1e293b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; background: #f0f4f8; color: var(--gray-800); line-height: 1.6; }
+.container { max-width: 900px; margin: 0 auto; padding: 1rem; }
+.header { background: linear-gradient(135deg, #4a6fa5, #6b8fc7); color: white; padding: 1.5rem; border-radius: 16px; margin-bottom: 1rem; text-align: center; }
+.header h1 { font-size: 1.4rem; margin-bottom: 0.3rem; }
+.header p { font-size: 0.8rem; opacity: 0.85; }
+
+/* 탭 */
+.tab-nav { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.tab-btn { flex: 1; padding: 0.7rem; border: 2px solid var(--gray-200); border-radius: 12px; background: white; font-size: 0.85rem; font-weight: 700; cursor: pointer; text-align: center; transition: all 0.2s; font-family: inherit; }
+.tab-btn:hover { border-color: var(--primary); background: var(--primary-light); }
+.tab-btn.active { border-color: var(--primary); background: var(--primary); color: white; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* 섹션 */
+.section { background: white; border-radius: 14px; padding: 1.2rem; margin-bottom: 1rem; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.section-title { font-size: 1rem; font-weight: 700; color: var(--primary); margin-bottom: 0.8rem; padding-bottom: 0.4rem; border-bottom: 2px solid var(--primary-light); }
+.section-subtitle { font-size: 0.88rem; font-weight: 700; color: var(--gray-700); margin: 0.8rem 0 0.4rem; }
+
+/* 스텝 */
+.step { display: flex; gap: 0.6rem; margin-bottom: 0.6rem; align-items: flex-start; }
+.step-num { min-width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0; }
+.step-content { flex: 1; font-size: 0.8rem; line-height: 1.5; }
+.step-content b { color: var(--primary); }
+
+/* 팁 박스 */
+.tip { padding: 0.6rem 0.8rem; border-radius: 8px; font-size: 0.78rem; line-height: 1.5; margin: 0.5rem 0; }
+.tip-info { background: var(--info-light); color: var(--info); border-left: 4px solid var(--info); }
+.tip-warning { background: var(--warning-light); color: #92700c; border-left: 4px solid var(--warning); }
+.tip-success { background: var(--success-light); color: var(--success); border-left: 4px solid var(--success); }
+.tip-danger { background: var(--danger-light); color: var(--danger); border-left: 4px solid var(--danger); }
+
+/* 기능 카드 */
+.feature-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.6rem; }
+.feature-card { background: var(--gray-50); border: 1.5px solid var(--gray-200); border-radius: 10px; padding: 0.7rem; }
+.feature-card-title { font-size: 0.82rem; font-weight: 700; margin-bottom: 0.3rem; }
+.feature-card-desc { font-size: 0.72rem; color: var(--gray-600); line-height: 1.4; }
+
+/* 흐름도 */
+.flow { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem; margin: 0.5rem 0; }
+.flow-item { background: var(--primary-light); border: 1.5px solid var(--primary); border-radius: 8px; padding: 0.3rem 0.6rem; font-size: 0.72rem; font-weight: 600; color: var(--primary); }
+.flow-arrow { color: var(--gray-400); font-size: 0.8rem; }
+
+/* 테이블 */
+.manual-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; margin: 0.5rem 0; }
+.manual-table th { background: var(--primary-light); color: var(--primary); font-weight: 700; padding: 0.5rem; border: 1px solid var(--gray-200); text-align: left; }
+.manual-table td { padding: 0.5rem; border: 1px solid var(--gray-200); }
+.manual-table tr:nth-child(even) { background: var(--gray-50); }
+
+/* 목차 */
+.toc { background: var(--gray-50); border: 1.5px solid var(--gray-200); border-radius: 10px; padding: 0.8rem 1rem; margin-bottom: 1rem; }
+.toc-title { font-size: 0.85rem; font-weight: 700; color: var(--gray-700); margin-bottom: 0.4rem; }
+.toc a { display: block; font-size: 0.78rem; color: var(--primary); text-decoration: none; padding: 0.2rem 0; }
+.toc a:hover { text-decoration: underline; }
+
+/* 뒤로가기 */
+.back-top { position: fixed; bottom: 1.5rem; right: 1.5rem; background: var(--primary); color: white; border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 1.2rem; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2); z-index: 100; }
+
+@media (max-width: 600px) {
+  .container { padding: 0.5rem; }
+  .header { padding: 1rem; }
+  .header h1 { font-size: 1.1rem; }
+  .feature-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>차량관리 시스템 매뉴얼</h1>
+    <p>넷폼알앤디 차량관리 시스템 사용 가이드</p>
+  </div>
+
+  <!-- 탭 -->
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchManualTab('admin')">🔧 관리자용<br><span style="font-size:0.68rem;font-weight:400;">차량관리대장</span></button>
+    <button class="tab-btn" onclick="switchManualTab('employee')">👤 직원용<br><span style="font-size:0.68rem;font-weight:400;">직원용 차량관리</span></button>
+  </div>
+
+  <!-- ============================== -->
+  <!-- 관리자용 매뉴얼 -->
+  <!-- ============================== -->
+  <div class="tab-panel active" id="tab-admin">
+
+    <div class="toc">
+      <div class="toc-title">📖 목차</div>
+      <a href="#admin-overview">1. 시스템 개요</a>
+      <a href="#admin-vehicle">2. 차량 목록 관리</a>
+      <a href="#admin-driving">3. 운행기록 관리</a>
+      <a href="#admin-diary">4. 정비일지 / 정비요청</a>
+      <a href="#admin-cost">5. 비용 관리</a>
+      <a href="#admin-maintenance">6. 정비/점검</a>
+      <a href="#admin-stats">7. 통계 / 리포트</a>
+      <a href="#admin-password">8. 직원 비밀번호 관리</a>
+      <a href="#admin-checklist">9. 월간 점검 체크리스트</a>
+      <a href="#admin-document">10. 문서 관리</a>
+    </div>
+
+    <!-- 1. 시스템 개요 -->
+    <div class="section" id="admin-overview">
+      <div class="section-title">1. 시스템 개요</div>
+      <p style="font-size:0.82rem;color:var(--gray-600);margin-bottom:0.6rem;">차량관리대장은 회사 법인차량의 전반적인 관리를 위한 관리자 전용 페이지입니다.</p>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-card-title">🚗 차량 목록</div>
+          <div class="feature-card-desc">법인차량 등록/수정/삭제, 차량별 상태 관리</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card-title">📝 운행기록</div>
+          <div class="feature-card-desc">직원별 운행기록 조회, 엑셀 다운로드</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card-title">✍️ 정비일지</div>
+          <div class="feature-card-desc">정비요청 승인/완료, 정비일지 관리</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card-title">💰 비용 관리</div>
+          <div class="feature-card-desc">주유비, 정비비, 통행료 등 비용 기록 및 통계</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card-title">🔧 정비/점검</div>
+          <div class="feature-card-desc">차량별 정비/점검 내역 관리</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card-title">📊 통계</div>
+          <div class="feature-card-desc">차량별/월별 비용 분석, 리포트</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 차량 목록 관리 -->
+    <div class="section" id="admin-vehicle">
+      <div class="section-title">2. 차량 목록 관리</div>
+
+      <div class="section-subtitle">차량 등록</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><b>"+ 차량 등록"</b> 버튼 클릭</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">차량번호, 차종, 연식, 소유자, 소유형태 등 입력</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content">운전자, 소속부서, 회사명 선택</div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-content"><b>"저장"</b> 클릭</div></div>
+
+      <div class="tip tip-info"><b>소유형태:</b> 자가, 렌트, 리스 중 선택. 인수/반납은 비고에 기재합니다.</div>
+      <div class="tip tip-warning"><b>공용 차량:</b> 운전자를 "공용"으로 설정하면 배정 차량이 없는 직원에게 자동으로 표시됩니다.</div>
+
+      <div class="section-subtitle">차량 수정/삭제</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content">차량 목록에서 <b>차량번호</b> 또는 <b>회사명</b> 클릭</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">수정 모달에서 정보 변경 후 <b>"저장"</b></div></div>
+
+      <div class="section-subtitle">뷰 전환</div>
+      <table class="manual-table">
+        <tr><th>버튼</th><th>설명</th></tr>
+        <tr><td>테이블뷰</td><td>목록 형태로 전체 차량 확인</td></tr>
+        <tr><td>카드뷰</td><td>카드 형태로 차량별 정보 확인</td></tr>
+        <tr><td>엑셀</td><td>차량 목록 엑셀 다운로드</td></tr>
+      </table>
+    </div>
+
+    <!-- 3. 운행기록 관리 -->
+    <div class="section" id="admin-driving">
+      <div class="section-title">3. 운행기록 관리</div>
+      <p style="font-size:0.8rem;color:var(--gray-600);margin-bottom:0.5rem;">직원들이 업로드한 운행기록을 조회하고 관리합니다.</p>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><b>"운행기록"</b> 탭 클릭</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">차량 선택, 월 선택으로 필터링</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content">운행기록 직접 등록 또는 엑셀 업로드/다운로드 가능</div></div>
+      <div class="tip tip-info"><b>엑셀 다운로드:</b> 업무용승용차 운행기록부 공식 양식으로 다운로드됩니다.</div>
+    </div>
+
+    <!-- 4. 정비일지 / 정비요청 -->
+    <div class="section" id="admin-diary">
+      <div class="section-title">4. 정비일지 / 정비요청 관리</div>
+
+      <div class="section-subtitle">정비요청 처리 흐름</div>
+      <div class="flow">
+        <div class="flow-item">직원 요청</div><div class="flow-arrow">→</div>
+        <div class="flow-item" style="background:var(--warning-light);border-color:var(--warning);color:#92700c;">대기</div><div class="flow-arrow">→</div>
+        <div class="flow-item" style="background:var(--success-light);border-color:var(--success);color:var(--success);">승인</div><div class="flow-arrow">→</div>
+        <div class="flow-item" style="background:var(--purple-light);border-color:var(--purple);color:var(--purple);">견적수령</div><div class="flow-arrow">→</div>
+        <div class="flow-item" style="background:var(--info-light);border-color:var(--info);color:var(--info);">완료처리</div>
+      </div>
+
+      <div class="section-subtitle">승인 처리</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content">정비 요청 현황에서 <b>"승인"</b> 버튼 클릭</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">직원에게 승인 상태가 표시됩니다</div></div>
+
+      <div class="section-subtitle">완료 처리 (비용 자동 등록)</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><b>"완료처리"</b> 버튼 클릭</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">정비 비용 입력 (콤마 자동 포맷)</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content">메모 입력 (정비소명, 영수증번호 등 - 선택)</div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-content"><b>"완료 처리"</b> 클릭 → 비용관리에 자동 등록!</div></div>
+
+      <div class="tip tip-success"><b>핵심:</b> 완료 처리 시 금액을 입력하면 비용관리 탭에 자동으로 등록됩니다. 이중 입력이 필요 없습니다!</div>
+      <div class="tip tip-info"><b>메일 알림:</b> 직원이 정비요청하면 mgmt@netformrnd.com 으로 메일이 자동 발송됩니다.</div>
+    </div>
+
+    <!-- 5. 비용 관리 -->
+    <div class="section" id="admin-cost">
+      <div class="section-title">5. 비용 관리</div>
+
+      <div class="section-subtitle">방법 1: 개별 등록</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><b>"비용"</b> 탭 → <b>"+ 비용 등록"</b> 버튼</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">차량, 날짜, 구분, 내용, 금액 입력</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content"><b>"저장"</b> 클릭</div></div>
+
+      <div class="section-subtitle">방법 2: 엑셀 일괄 업로드</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><b>"비용"</b> 탭 → <b>"📥 엑셀"</b> 버튼으로 양식 다운로드</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">엑셀에서 여러 건의 비용 내역 한꺼번에 작성</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content"><b>"📤 엑셀 업로드"</b> 버튼으로 일괄 등록</div></div>
+      <div class="tip tip-success"><b>대량 입력 시:</b> 엑셀 업로드를 사용하면 여러 건을 한번에 등록할 수 있어 편리합니다.</div>
+
+      <div class="section-subtitle">방법 3: 정비요청 완료 시 자동 등록</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content">정비요청 <b>"완료처리"</b> 시 금액을 입력하면 비용 탭에 자동 등록됩니다</div></div>
+
+      <div class="section-subtitle">비용 구분</div>
+      <table class="manual-table">
+        <tr><th>구분</th><th>내용</th></tr>
+        <tr><td>주유</td><td>경유, 휘발유 등 주유비</td></tr>
+        <tr><td>정비</td><td>엔진오일, 타이어 등 정비비 (정비요청 완료 시 자동 등록)</td></tr>
+        <tr><td>톨비</td><td>고속도로 통행료</td></tr>
+        <tr><td>주차</td><td>주차비</td></tr>
+        <tr><td>보험</td><td>자동차 보험료</td></tr>
+        <tr><td>세금</td><td>자동차세 등</td></tr>
+        <tr><td>과태료</td><td>교통 위반 과태료</td></tr>
+        <tr><td>기타</td><td>기타 비용</td></tr>
+      </table>
+      <div class="tip tip-info"><b>더존 반영:</b> 월말에 비용 탭에서 엑셀 다운로드 후 더존에 일괄 반영합니다.</div>
+    </div>
+
+    <!-- 6. 정비/점검 -->
+    <div class="section" id="admin-maintenance">
+      <div class="section-title">6. 정비/점검</div>
+      <p style="font-size:0.8rem;color:var(--gray-600);margin-bottom:0.5rem;">차량별 정비 및 점검 내역을 기록하고 관리합니다.</p>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><b>"정비/점검"</b> 탭 → <b>"+ 등록"</b> 버튼</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">차량, 날짜, 구분(일상점검/정기점검/수리 등), 내용, km, 비용 입력</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content"><b>"저장"</b> 클릭</div></div>
+    </div>
+
+    <!-- 7. 통계 / 리포트 -->
+    <div class="section" id="admin-stats">
+      <div class="section-title">7. 통계 / 리포트</div>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-card-title">📊 비용 분석</div>
+          <div class="feature-card-desc">구분별/차량별 비용 차트, 월별 추이</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card-title">🚗 차량별 현황</div>
+          <div class="feature-card-desc">차량별 주행거리, 비용, 정비 내역 요약</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card-title">📥 엑셀 다운로드</div>
+          <div class="feature-card-desc">전체 데이터 엑셀 일괄 다운로드</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. 비밀번호 관리 -->
+    <div class="section" id="admin-password">
+      <div class="section-title">8. 직원 비밀번호 관리</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content">상단 <b>"직원 비밀번호"</b> 버튼 클릭</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">차량 배정 직원 목록이 자동으로 표시됨</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content">각 직원의 비밀번호 입력 (휴대폰 뒷 4자리 권장)</div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-content">필요시 <b>"+ 추가"</b>로 직원 수동 추가 가능</div></div>
+      <div class="step"><div class="step-num">5</div><div class="step-content"><b>"저장"</b> 클릭</div></div>
+      <div class="tip tip-warning"><b>비밀번호 기준:</b> 직원 휴대폰 번호 뒷 4자리를 기본으로 설정합니다.</div>
+    </div>
+
+    <!-- 9. 월간 점검 체크리스트 -->
+    <div class="section" id="admin-checklist">
+      <div class="section-title">9. 월간 점검 체크리스트</div>
+      <p style="font-size:0.8rem;color:var(--gray-600);margin-bottom:0.5rem;">매월 각 차량별 점검 현황을 모니터링합니다.</p>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><b>"정비일지"</b> 탭 → 하단 <b>"월간 점검 현황"</b></div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">월 선택 → 차량별 제출/미제출 현황 확인</div></div>
+    </div>
+
+    <!-- 10. 문서 관리 -->
+    <div class="section" id="admin-document">
+      <div class="section-title">10. 문서 관리</div>
+      <p style="font-size:0.8rem;color:var(--gray-600);margin-bottom:0.5rem;">차량 관련 문서(보험, 등록증 등)를 업로드하고 관리합니다.</p>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><b>"문서관리"</b> 탭 → <b>"+ 문서 등록"</b></div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">차량 선택, 문서 유형, 파일 첨부</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content"><b>"저장"</b> 클릭</div></div>
+    </div>
+
+  </div>
+
+  <!-- ============================== -->
+  <!-- 직원용 매뉴얼 -->
+  <!-- ============================== -->
+  <div class="tab-panel" id="tab-employee">
+
+    <div class="toc">
+      <div class="toc-title">📖 목차</div>
+      <a href="#emp-login">1. 로그인</a>
+      <a href="#emp-drive">2. 운행기록</a>
+      <a href="#emp-diary">3. 정비일지</a>
+      <a href="#emp-request">4. 정비요청</a>
+      <a href="#emp-flow">5. 정비승인 절차</a>
+      <a href="#emp-equipment">6. 장비등록</a>
+      <a href="#emp-stats">7. 내 통계</a>
+      <a href="#emp-learn">8. 소모품학습</a>
+      <a href="#emp-warning">9. 경고등 가이드</a>
+    </div>
+
+    <!-- 1. 로그인 -->
+    <div class="section" id="emp-login">
+      <div class="section-title">1. 로그인</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content">직원용 차량관리 페이지 접속</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">본인 비밀번호 입력 (휴대폰 뒷 4자리)</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content"><b>"접속하기"</b> 클릭</div></div>
+      <div class="tip tip-info"><b>비밀번호를 모르면:</b> 경영관리팀에 문의하세요.</div>
+    </div>
+
+    <!-- 2. 운행기록 -->
+    <div class="section" id="emp-drive">
+      <div class="section-title">2. 운행기록 (엑셀 기반)</div>
+
+      <div class="section-subtitle">운행기록 작성 방법</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><b>"운행기록"</b> 탭 → 차량 선택</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content"><b>"📥 엑셀"</b> 버튼으로 양식 다운로드</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content">엑셀에서 운행 내역 작성 (날짜, 부서, 성명, 주행전/후 km)</div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-content"><b>"📤 엑셀 업로드"</b>로 작성한 파일 업로드</div></div>
+
+      <div class="tip tip-success"><b>자동 계산:</b> 주행 전/후 km를 입력하면 주행거리가 자동 계산됩니다. 다음 행의 주행 전 km도 자동으로 채워집니다.</div>
+      <div class="tip tip-info"><b>양식:</b> 업무용승용차 운행기록부 공식 양식 (30행). 부족하면 엑셀에서 행 삽입 후 작성하세요.</div>
+    </div>
+
+    <!-- 3. 정비일지 -->
+    <div class="section" id="emp-diary">
+      <div class="section-title">3. 정비일지 (엑셀 기반)</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><b>"정비일지"</b> 탭 → 차량 선택</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content"><b>"📥 엑셀"</b>로 양식 다운로드</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content">정비 내역 작성 (날짜, 구분, 내용, km, 비용)</div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-content"><b>"📤 엑셀 업로드"</b>로 업로드</div></div>
+    </div>
+
+    <!-- 4. 정비요청 -->
+    <div class="section" id="emp-request">
+      <div class="section-title">4. 정비요청</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><b>"정비일지"</b> 탭 하단의 <b>"정비 요청"</b> 영역</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">차량 선택 → 요청 항목 체크 (타이어, 워셔액, 엔진오일, 요소수 등)</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content">상세 내용 입력 (선택)</div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-content"><b>"경영관리팀에 정비 요청"</b> 클릭</div></div>
+      <div class="step"><div class="step-num">5</div><div class="step-content">mgmt@netformrnd.com 으로 메일이 자동 발송됩니다</div></div>
+
+      <div class="tip tip-info"><b>워셔액/요소수:</b> 경영관리팀에서 관리합니다. 요청하면 지급받을 수 있습니다.</div>
+      <div class="tip tip-warning"><b>요청 상태 확인:</b> 정비요청 후 아래에 현재 상태(대기/승인/완료)가 표시됩니다.</div>
+    </div>
+
+    <!-- 5. 정비승인 절차 -->
+    <div class="section" id="emp-flow">
+      <div class="section-title">5. 정비승인 절차</div>
+      <div class="flow">
+        <div class="flow-item">이상 발견</div><div class="flow-arrow">→</div>
+        <div class="flow-item">정비요청</div><div class="flow-arrow">→</div>
+        <div class="flow-item" style="background:var(--success-light);border-color:var(--success);color:var(--success);">경영관리팀 승인</div><div class="flow-arrow">→</div>
+        <div class="flow-item" style="background:var(--warning-light);border-color:var(--warning);color:#92700c;">지정업체 견적</div><div class="flow-arrow">→</div>
+        <div class="flow-item" style="background:var(--purple-light);border-color:var(--purple);color:var(--purple);">결제처리</div><div class="flow-arrow">→</div>
+        <div class="flow-item" style="background:var(--info-light);border-color:var(--info);color:var(--info);">정비완료</div>
+      </div>
+
+      <div class="section-subtitle">💳 결제 기준</div>
+      <table class="manual-table">
+        <tr><th>구분</th><th>50만원 미만</th><th>50만원 이상</th></tr>
+        <tr><td><b>법인카드 소지자</b></td><td>법인카드 결제 + 내역 기재</td><td>하이웍스 품의서 제출 후 결제</td></tr>
+        <tr><td><b>법인카드 미소지자</b></td><td colspan="2">경영관리팀에서 공용카드 수령 → 금액 무관 하이웍스 품의서 작성 필수</td></tr>
+      </table>
+    </div>
+
+    <!-- 6. 장비등록 -->
+    <div class="section" id="emp-equipment">
+      <div class="section-title">6. 장비등록</div>
+      <p style="font-size:0.8rem;color:var(--gray-600);margin-bottom:0.5rem;">차량에 장착된 장비/용품을 사진과 함께 등록합니다.</p>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><b>"장비등록"</b> 탭 → <b>"+ 등록"</b></div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">장비명, 사진, 메모 입력</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content"><b>"저장"</b> 클릭</div></div>
+    </div>
+
+    <!-- 7. 내 통계 -->
+    <div class="section" id="emp-stats">
+      <div class="section-title">7. 내 통계</div>
+      <p style="font-size:0.8rem;color:var(--gray-600);margin-bottom:0.5rem;">본인의 운행/정비 통계를 확인합니다.</p>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><b>"내 통계"</b> 탭 클릭</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">월별 주행거리, 주유비, 정비비 등 통계 확인</div></div>
+    </div>
+
+    <!-- 8. 소모품학습 -->
+    <div class="section" id="emp-learn">
+      <div class="section-title">8. 소모품학습</div>
+      <p style="font-size:0.8rem;color:var(--gray-600);margin-bottom:0.5rem;">차량 관리에 필요한 기본 지식을 학습합니다. 처음 사용 시 반드시 읽어주세요!</p>
+
+      <div class="section-subtitle">기본수칙</div>
+      <div class="feature-grid">
+        <div class="feature-card"><div class="feature-card-title">🚗 기본 운행 가이드</div><div class="feature-card-desc">법인차량 운행 시 기본 규칙</div></div>
+        <div class="feature-card"><div class="feature-card-title">📋 법인차량 관리 원칙</div><div class="feature-card-desc">개인차량과 다른 법인차량 관리 원칙</div></div>
+        <div class="feature-card"><div class="feature-card-title">🚨 이상 발견 시 행동요령</div><div class="feature-card-desc">경고등, 누유, 이상소리 발견 시 대응</div></div>
+        <div class="feature-card"><div class="feature-card-title">🚦 주요 경고등 가이드</div><div class="feature-card-desc">경고등별 의미와 조치 방법</div></div>
+      </div>
+
+      <div class="section-subtitle">점검/교체주기</div>
+      <table class="manual-table">
+        <tr><th>구분</th><th>항목</th><th>주기</th></tr>
+        <tr><td style="color:var(--success);font-weight:700;">매월점검</td><td>타이어 공기압, 워셔액, 요소수, 외관</td><td>매월 / 수시</td></tr>
+        <tr><td style="color:var(--warning);font-weight:700;">5천~1만km</td><td>엔진오일+필터, 에어컨 필터</td><td>7,000~8,000km</td></tr>
+        <tr><td style="color:#e65100;font-weight:700;">2~3만km</td><td>브레이크패드, 타이어, 연료필터</td><td>20,000~30,000km</td></tr>
+        <tr><td style="color:var(--danger);font-weight:700;">4만km+</td><td>브레이크액, 냉각수, 미션오일</td><td>40,000km 이상</td></tr>
+      </table>
+    </div>
+
+    <!-- 9. 경고등 가이드 -->
+    <div class="section" id="emp-warning">
+      <div class="section-title">9. 주요 경고등 가이드</div>
+      <table class="manual-table">
+        <tr><th>경고등</th><th>의미</th><th>조치</th></tr>
+        <tr><td style="color:var(--danger);font-weight:700;">🔴 엔진 경고등</td><td>엔진 이상 감지</td><td><b>즉시 정차</b> → 경영관리팀 연락</td></tr>
+        <tr><td style="color:var(--danger);font-weight:700;">🛢️ 엔진오일</td><td>오일 부족/압력 저하</td><td><b>즉시 정차, 주행 금지</b></td></tr>
+        <tr><td style="color:var(--danger);font-weight:700;">🌡️ 수온(냉각수)</td><td>엔진 과열</td><td><b>즉시 정차, 냉각 대기</b></td></tr>
+        <tr><td style="color:var(--danger);font-weight:700;">🔋 배터리</td><td>발전기/배터리 이상</td><td>전자장비 최소화 → 정비소</td></tr>
+        <tr><td style="color:#f57f17;font-weight:700;">⚠️ 브레이크</td><td>브레이크액/패드 마모</td><td>서행 후 정비소 방문</td></tr>
+        <tr><td style="color:#f57f17;font-weight:700;">🛞 TPMS</td><td>타이어 공기압 부족</td><td>주유소에서 공기압 보충 (32~35psi)</td></tr>
+        <tr><td style="color:var(--info);font-weight:700;">🧪 요소수</td><td>DEF 부족 (경유)</td><td>주유소에서 보충 (소진 시 시동 불가!)</td></tr>
+        <tr><td style="color:var(--info);font-weight:700;">⛽ 연료 부족</td><td>잔여 50~80km</td><td>가까운 주유소에서 주유</td></tr>
+      </table>
+      <div class="tip tip-danger"><b>빨간 경고등 = 즉시 정차!</b> 노란 경고등 = 빠른 시일 내 점검</div>
+      <div class="tip tip-info"><b>문의:</b> 경영관리팀 📧 mgmt@netformrnd.com</div>
+    </div>
+
+  </div>
+
+</div>
+
+<button class="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="맨 위로">↑</button>
+
+<script>
+function switchManualTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', (tab === 'admin' && i === 0) || (tab === 'employee' && i === 1));
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// URL 파라미터로 탭 자동 선택 (?tab=employee)
+const urlParams = new URLSearchParams(window.location.search);
+const initTab = urlParams.get('tab');
+if (initTab === 'employee' || initTab === 'admin') switchManualTab(initTab);
+</script>
+
+</body>
+</html>
