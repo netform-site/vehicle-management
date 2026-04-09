@@ -2695,14 +2695,24 @@ async function loadData() {
 async function saveDrivingLog() {
   try {
     localStorage.setItem('vehicleDrivingLog', JSON.stringify(vehicleDrivingLog));
-    await fbSave('vehicle-driving-log', 'all', { data: JSON.stringify(vehicleDrivingLog) });
+    // 차량별 개별 문서로 저장 (1MB 제한 방지)
+    const batch = db.batch();
+    Object.keys(vehicleDrivingLog).forEach(vid => {
+      batch.set(db.collection('vehicle-driving-log').doc(vid), { data: JSON.stringify(vehicleDrivingLog[vid]) });
+    });
+    await batch.commit();
   } catch(e) { console.error('Save driving log error:', e); }
 }
 
 async function saveDiaryData() {
   try {
     localStorage.setItem('vehicleDiary', JSON.stringify(vehicleDiary));
-    await fbSave('vehicle-diary', 'all', { data: JSON.stringify(vehicleDiary) });
+    // 차량별 개별 문서로 저장 (1MB 제한 방지)
+    const batch = db.batch();
+    Object.keys(vehicleDiary).forEach(vid => {
+      batch.set(db.collection('vehicle-diary').doc(vid), { data: JSON.stringify(vehicleDiary[vid]) });
+    });
+    await batch.commit();
   } catch(e) { console.error('Save diary error:', e); }
 }
 
